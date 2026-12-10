@@ -1,0 +1,260 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ClassQuest · Lecturer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&family=Space+Grotesk:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body class="lect">
+
+<div class="top">
+  <div class="logo">Class<b>Quest</b></div>
+  <nav class="tabs" id="tabs">
+    <button data-t="live" class="on">Live</button>
+    <button data-t="dash">Dashboard</button>
+    <button data-t="world">World map</button>
+    <button data-t="league">League</button>
+    <button data-t="boss">Boss</button>
+  </nav>
+  <div class="tools">
+    <span class="pill" id="aiPill"></span>
+    <select id="lang" title="Speech language">
+      <option value="ar-EG">Arabic (Egypt)</option>
+      <option value="en-US">English</option>
+      <option value="ar-SA">Arabic (Saudi)</option>
+    </select>
+    <button class="btn ghost small" id="mic">🎙️ Start mic</button>
+    <button class="btn small" id="sim">▶ Simulate lecture</button>
+    <button class="btn ghost small" id="bots">+ Demo players</button>
+    <button class="btn ghost small" id="reset">Reset</button>
+  </div>
+</div>
+
+<!-- LIVE -->
+<section id="t-live" class="grid3">
+  <div class="stack">
+    <div class="card">
+      <p class="mut" style="margin-bottom:.5rem">Scan to join, or enter code</p>
+      <img id="qr" class="qr" alt="QR code to join">
+      <div class="code" id="code">-----</div>
+      <p class="mut" id="joined" style="text-align:center">0 students joined</p>
+      <p class="mut" id="url" style="font-size:.75rem;word-break:break-all;margin-top:.4rem"></p>
+    </div>
+  </div>
+
+  <div class="stack">
+    <div class="card" style="display:grid;gap:.8rem">
+      <div class="row"><b>Lecture agent</b><span class="chip" id="agent">Idle</span></div>
+      <div class="transcript" id="transcript" dir="auto"></div>
+
+      <div class="plan" id="plan" hidden>
+        <div class="row"><span class="pill" id="pType"></span><span class="pill" id="pConcept"></span><span class="mut" id="pAuto"></span></div>
+        <p class="rq" id="pQ" dir="auto" style="font-size:1.15rem"></p>
+        <p class="mut" id="pWhy" dir="auto" style="font-size:.9rem"></p>
+        <div class="row">
+          <button class="btn small" id="launch">Launch now</button>
+          <button class="btn ghost small" id="edit">Edit</button>
+          <button class="btn ghost small" id="skip">Skip</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" id="roundCard" hidden style="display:grid;gap:.8rem">
+      <div class="row"><b id="rTitle"></b><span class="pill" id="rConcept"></span><span class="mut" id="rProg"></span><span class="pill" id="rTime" style="margin-inline-start:auto"></span></div>
+      <p class="rq" id="rQ" dir="auto"></p>
+      <div class="reveal" id="reveal"></div>
+      <p id="rExplain" class="mut" dir="auto"></p>
+    </div>
+  </div>
+
+  <div class="stack">
+    <div class="card" style="display:grid;gap:.8rem">
+      <b>Teams</b>
+      <div id="teams" style="display:grid;gap:.8rem"></div>
+    </div>
+    <div class="card">
+      <b>Top players</b>
+      <div id="top" style="margin-top:.5rem;display:grid;gap:.3rem"></div>
+    </div>
+  </div>
+</section>
+
+<!-- DASHBOARD -->
+<section id="t-dash" class="grid3" hidden style="grid-template-columns:1fr 1fr">
+  <div class="card" style="display:grid;gap:.8rem">
+    <b>Understanding per concept</b>
+    <div id="concepts"><span class="mut">Play a round to see understanding by concept.</span></div>
+  </div>
+  <div class="stack">
+    <div class="card"><span class="mut">I'm lost, last 5 min</span><div class="big" id="lost5">0</div></div>
+    <div class="card" id="lastCard" style="display:grid;gap:.6rem">
+      <b id="lastTitle">No rounds yet</b>
+      <p id="lastTip" dir="auto" class="mut"></p>
+      <div class="row"><button class="btn small" id="rematch" hidden>Run rematch round</button><span class="pill" id="teachScore" hidden></span></div>
+    </div>
+  </div>
+</section>
+
+<!-- WORLD (sample data) -->
+<section id="t-world" hidden class="stack">
+  <div class="row"><b>Deep Learning world</b><span class="pill">8 held</span><span class="pill">3 fading</span><span class="pill" style="color:var(--pink)">1 under attack</span><span class="mut">Sample data</span></div>
+  <div class="world" id="world"></div>
+</section>
+
+<!-- LEAGUE (sample data) -->
+<section id="t-league" hidden class="card">
+  <div class="row" style="margin-bottom:.6rem"><b>Silver League</b><span class="pill">ends in 2d 14h</span><span class="pill" style="color:var(--ok)">Top 2 promoted to Gold</span><span class="mut">Sample data</span></div>
+  <table id="league"></table>
+</section>
+
+<!-- BOSS (sample data) -->
+<section id="t-boss" hidden class="card" style="max-width:640px;margin:auto;display:grid;gap:.8rem">
+  <div class="row"><b>The Midterm Golem</b><span class="mut">Midterm week · sample data</span></div>
+  <div class="golem" id="golem">🗿</div>
+  <div class="hp"><i id="hp" style="width:62%"></i></div>
+  <div class="row"><b id="hpText">HP 620 / 1000</b><span id="lives" style="margin-inline-start:auto;font-size:1.4rem">❤️❤️❤️❤️🤍</span></div>
+  <p class="mut">Aimed at weak spots: Learning rate 41%, Backprop 48%</p>
+  <div class="row"><button class="btn" id="hit">Team attack</button><span class="mut" id="bossMsg"></span></div>
+</section>
+
+<script src="/socket.io/socket.io.js"></script>
+<script>
+const $ = (s) => document.querySelector(s);
+const socket = io();
+let teams = [], roundTimer = null, micOn = false, rec = null;
+const TYPES = { quiz: 'Quiz', predict: 'Predict the outcome', spot: 'Spot the mistake', teach: 'Teach the bot' };
+const AGENT = {
+  idle: 'Idle', listening: 'Listening', waiting: 'Waiting for the idea to finish', thinking: 'Creating a round',
+  planned: 'Round planned', done: 'Lecture finished', error: 'AI error, see terminal',
+  noai: 'No API key. Add ANTHROPIC_API_KEY to .env or use Simulate',
+};
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+// ----- tabs -----
+$('#tabs').onclick = (e) => {
+  const t = e.target.dataset.t; if (!t) return;
+  document.querySelectorAll('#tabs button').forEach((b) => b.classList.toggle('on', b === e.target));
+  ['live', 'dash', 'world', 'league', 'boss'].forEach((k) => ($('#t-' + k).hidden = k !== t));
+};
+
+// ----- init -----
+socket.emit('lecturer:hello', null, (d) => {
+  $('#qr').src = d.qr; $('#url').textContent = d.url; $('#code').textContent = d.state.code;
+  $('#aiPill').textContent = d.hasAI ? 'AI: live' : 'AI: demo only';
+  d.transcript.forEach(addLine); renderState(d.state);
+});
+
+function addLine(t) {
+  const p = document.createElement('p'); p.textContent = t;
+  const box = $('#transcript'); box.appendChild(p); box.scrollTop = box.scrollHeight;
+}
+socket.on('transcript', addLine);
+socket.on('agent', (a) => { const c = $('#agent'); c.textContent = AGENT[a] || a; c.className = 'chip ' + a; });
+
+// ----- plan -----
+let autoLeft = 0, autoT = null;
+socket.on('plan', (p) => {
+  clearInterval(autoT);
+  $('#plan').hidden = !p; if (!p) return;
+  $('#pType').textContent = 'Next: ' + (TYPES[p.type] || p.type);
+  $('#pConcept').textContent = p.concept; $('#pQ').textContent = p.q; $('#pWhy').textContent = 'Agent reasoning: ' + p.why;
+  autoLeft = p.auto;
+  const f = () => { $('#pAuto').textContent = autoLeft > 0 ? `Launching in ${autoLeft}s` : 'Launching…'; autoLeft--; };
+  f(); autoT = setInterval(() => { f(); if (autoLeft < -1) clearInterval(autoT); }, 1000);
+});
+$('#launch').onclick = () => socket.emit('plan:launch');
+$('#skip').onclick = () => socket.emit('plan:skip');
+$('#edit').onclick = () => { const q = prompt('Edit the question', $('#pQ').textContent); if (q) socket.emit('plan:edit', q); };
+
+// ----- round -----
+socket.on('round:start', (r) => {
+  $('#roundCard').hidden = false;
+  $('#rTitle').textContent = 'Round ' + r.id + ' · ' + (TYPES[r.type] || '');
+  $('#rConcept').textContent = r.concept; $('#rQ').textContent = r.q;
+  $('#rProg').textContent = '0 answered'; $('#rExplain').textContent = '';
+  $('#reveal').innerHTML = (r.options || []).map((o, i) =>
+    `<div class="rv"><b>${'ABCD'[i]}</b><span dir="auto">${esc(o)}</span></div>`).join('') ||
+    '<span class="mut">Students are fixing the robot in free text…</span>';
+  clearInterval(roundTimer);
+  const end = Date.now() + r.left * 1000;
+  const f = () => { const s = Math.max(0, Math.ceil((end - Date.now()) / 1000)); $('#rTime').textContent = s + 's'; if (!s) clearInterval(roundTimer); };
+  f(); roundTimer = setInterval(f, 250);
+});
+socket.on('round:progress', (p) => ($('#rProg').textContent = `${p.answered}/${p.total} answered`));
+socket.on('round:end', (s) => {
+  clearInterval(roundTimer); $('#rTime').textContent = 'Done';
+  const max = Math.max(1, ...s.counts);
+  if (s.type !== 'teach')
+    $('#reveal').innerHTML = s.options.map((o, i) =>
+      `<div class="rv ${i === s.correct ? 'right' : ''}"><b>${'ABCD'[i]}</b><div><div dir="auto" style="margin-bottom:.2rem">${esc(o)}</div><div class="bar"><i style="width:${(100 * s.counts[i]) / max}%"></i></div></div><b>${s.counts[i]}</b></div>`).join('');
+  else $('#reveal').innerHTML = `<div class="pill">AI teaching score: ${s.avgTeach ?? 0}/100</div>`;
+  $('#rExplain').textContent = s.explain;
+  renderLast(s);
+});
+
+// ----- state -----
+socket.on('state', renderState);
+function renderState(s) {
+  teams = s.teams;
+  $('#joined').textContent = `${s.players} students joined · ${s.teams.length} teams`;
+  const max = Math.max(1, ...s.teams.map((t) => t.score));
+  $('#teams').innerHTML = [...s.teams].sort((a, b) => b.score - a.score).map((t) =>
+    `<div class="team" style="--c:${t.color}"><span class="ico">${t.icon}</span><div><div class="row"><b class="ar">${t.ar}</b><span class="mut" style="font-size:.8rem">${t.en} · ${t.members}</span></div><div class="bar"><i style="width:${(100 * t.score) / max}%"></i></div></div><b>${t.score}</b></div>`).join('');
+  $('#top').innerHTML = s.top.map((p, i) => {
+    const t = s.teams.find((x) => x.id === p.team);
+    return `<div class="row"><span>${i + 1}</span><span>${t.icon}</span><span style="flex:1">${esc(p.name)}</span><b>${p.score}</b></div>`;
+  }).join('') || '<span class="mut">No players yet</span>';
+  $('#lost5').textContent = s.lost5;
+  $('#concepts').innerHTML = s.concepts.length ? s.concepts.map((c) =>
+    `<div class="concept ${c.pct < 60 ? 'low' : ''}"><div class="row"><b>${esc(c.name)}</b><span class="mut" style="margin-inline-start:auto">${c.pct}% · ${c.total} answers</span></div><div class="bar"><i style="width:${c.pct}%"></i></div></div>`).join('')
+    : '<span class="mut">Play a round to see understanding by concept.</span>';
+  if (s.last) renderLast(s.last);
+}
+function renderLast(s) {
+  $('#lastTitle').textContent = `Round ${s.id}: ${s.pctWrong}% wrong · ${s.concept}`;
+  $('#lastTip').textContent = s.needsRematch ? 'AI suggestion: ' + (s.tip || 'Re-explain with a concrete example, then run a rematch.') : (s.type === 'teach' ? '' : 'Most of the class understood this one.');
+  $('#rematch').hidden = !s.needsRematch;
+  $('#teachScore').hidden = s.avgTeach == null; if (s.avgTeach != null) $('#teachScore').textContent = `AI teaching score ${s.avgTeach}/100`;
+}
+$('#rematch').onclick = () => socket.emit('rematch');
+socket.on('reset', () => { $('#transcript').innerHTML = ''; $('#roundCard').hidden = true; $('#plan').hidden = true; });
+
+// ----- controls -----
+$('#sim').onclick = () => socket.emit('demo:start');
+$('#bots').onclick = () => socket.emit('bots:add');
+$('#reset').onclick = () => confirm('Reset scores and transcript?') && socket.emit('reset');
+$('#mic').onclick = () => {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) return alert('Live speech needs Chrome or Edge. Use "Simulate lecture" instead.');
+  micOn = !micOn; $('#mic').textContent = micOn ? '⏹ Stop mic' : '🎙️ Start mic';
+  if (!micOn) { rec && rec.stop(); return; }
+  rec = new SR(); rec.lang = $('#lang').value; rec.continuous = true; rec.interimResults = false;
+  rec.onresult = (e) => { for (let i = e.resultIndex; i < e.results.length; i++) if (e.results[i].isFinal) socket.emit('transcript', e.results[i][0].transcript.trim()); };
+  rec.onend = () => { if (micOn) try { rec.start(); } catch (e) {} };
+  rec.start();
+};
+
+// ----- sample screens: world, league, boss -----
+const WORLD = [['Backprop', 'attack'], ['Learning rate', 'held'], ['Loss functions', 'held'], ['Gradient descent', 'held'], ['Activation functions', 'held'],
+  ['Overfitting', 'fading'], ['Regularization', 'held'], ['Batch norm', 'fading'], ['CNN basics', 'held'], ['Optimizers', 'held'], ['Dropout', 'fading'], ['Embeddings', 'held']];
+$('#world').innerHTML = WORLD.map(([n, s]) => `<div class="tile ${s}"><b>${n}</b><span class="mut" style="font-size:.85rem">${{ held: 'Held', fading: 'Fading', attack: 'Under attack' }[s]}</span>${s === 'attack' ? '<span style="color:var(--pink);font-size:.85rem">Defend: 3 questions</span>' : ''}</div>`).join('');
+
+const LEAGUE = [['🦅', 'صقور · Falcon Force', 4820, 'up'], ['🦁', 'سفنكس · Sphinx Squad', 4610, 'up'], ['🌲', 'أرز · Cedar Clan', 4290, ''], ['🦌', 'مها · Oryx Order', 4105, ''],
+  ['🐪', 'Desert Runners', 3880, ''], ['⛵', 'Dhow Sailors', 3540, 'down'], ['🏺', 'Zellige Crew', 3210, 'down']];
+$('#league').innerHTML = '<tr><th>#</th><th>Team</th><th>Weekly points</th></tr>' + LEAGUE.map(([i, n, p, z], k) =>
+  `<tr class="${z}"><td>${k + 1}</td><td>${i} <span class="ar">${n}</span></td><td><b>${p}</b></td></tr>`).join('');
+
+let hp = 620, lives = 5;
+$('#hit').onclick = () => {
+  if (hp <= 0) { hp = 1000; lives = 5; $('#bossMsg').textContent = ''; }
+  hp = Math.max(0, hp - 120); const g = $('#golem'); g.classList.add('hit'); setTimeout(() => g.classList.remove('hit'), 140);
+  $('#hp').style.width = hp / 10 + '%'; $('#hpText').textContent = `HP ${hp} / 1000`;
+  $('#lives').textContent = '❤️'.repeat(lives) + '🤍'.repeat(5 - lives);
+  if (hp === 0) $('#bossMsg').textContent = 'Golem Breaker badge earned!';
+};
+</script>
+</body>
+</html>

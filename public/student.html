@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="ar">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>ClassQuest</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&family=Space+Grotesk:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body class="student">
+
+<div id="join" class="screen">
+  <div class="center">
+    <div class="logo">Class<b>Quest</b></div>
+    <p class="mut ar">انضم للفريق وابدأ اللعب. من غير تطبيق ولا حساب.</p>
+    <input id="name" placeholder="Your name / اسمك" maxlength="16" autocomplete="nickname">
+    <input id="code" placeholder="Session code / كود الجلسة" maxlength="5" autocapitalize="characters" autocomplete="off">
+    <button class="btn" id="joinBtn">Join the battle</button>
+    <div class="err" id="err"></div>
+  </div>
+</div>
+
+<div id="game" class="screen hidden">
+  <header class="hud">
+    <span id="ticon" style="font-size:1.8rem"></span>
+    <div class="who"><b id="pname"></b><span class="mut ar" id="tname"></span></div>
+    <span class="stat" id="shield">🛡️ 3</span>
+    <span class="stat" id="combo">🔥 0</span>
+    <span class="stat" id="score" style="color:var(--amber)">0</span>
+  </header>
+
+  <main>
+    <section id="lobby" class="card result">
+      <div style="font-size:2.4rem">⏳</div>
+      <b>Waiting for the next round</b>
+      <span class="mut ar">استنى، الـ AI بيسمع المحاضرة وهيبدأ الجولة.</span>
+    </section>
+
+    <section id="round" hidden>
+      <div class="qhead">
+        <div class="ring">
+          <svg width="64" height="64" viewBox="0 0 64 64"><circle class="bg" cx="32" cy="32" r="26"/><circle class="fg" id="ring" cx="32" cy="32" r="26"/></svg>
+          <span id="tnum">25</span>
+        </div>
+        <div><span class="pill" id="concept"></span><div class="mut" id="rtype" style="font-size:.85rem;margin-top:.25rem"></div></div>
+      </div>
+      <p class="q" id="q" dir="auto" style="margin:.9rem 0"></p>
+      <div class="opts" id="opts"></div>
+      <div id="teach" hidden style="display:grid;gap:.6rem">
+        <textarea id="ttext" rows="3" dir="auto" placeholder="Fix the robot in one sentence / صحّح للروبوت في جملة"></textarea>
+        <button class="btn" id="tsend">Send</button>
+      </div>
+      <p class="mut" id="locked" hidden style="margin-top:.8rem">Answer locked in. Results when the timer ends.</p>
+    </section>
+
+    <section id="result" class="card result" hidden>
+      <div class="verdict" id="verdict"></div>
+      <div class="pts" id="pts"></div>
+      <div id="comboNote" class="pill"></div>
+      <p id="correctText" dir="auto" class="mut"></p>
+      <p id="explain" dir="auto"></p>
+      <div class="bubble" id="bot" dir="auto" hidden></div>
+    </section>
+  </main>
+
+  <div class="foot">
+    <div id="teams"></div>
+    <button class="lostbtn" id="lost">🙋 I'm lost / أنا تايه (anonymous)</button>
+  </div>
+</div>
+
+<script src="/socket.io/socket.io.js"></script>
+<script>
+const $ = (s) => document.querySelector(s);
+const socket = io();
+const pid = localStorage.cq_pid || (localStorage.cq_pid = 'p' + Math.random().toString(36).slice(2, 10));
+const params = new URLSearchParams(location.search);
+$('#code').value = (params.get('code') || localStorage.cq_code || '').toUpperCase();
+$('#name').value = localStorage.cq_name || '';
+
+let me = null, cur = null, tick = null, teams = [], joined = false;
+const TYPES = { quiz: 'Quiz', predict: 'Predict the outcome', spot: 'Spot the mistake', teach: 'Teach the bot' };
+const show = (id) => ['lobby', 'round', 'result'].forEach((k) => ($('#' + k).hidden = k !== id));
+
+function join() {
+  const name = $('#name').value.trim(), code = $('#code').value.trim().toUpperCase();
+  if (!name || !code) { $('#err').textContent = 'Enter your name and the code.'; return; }
+  localStorage.cq_name = name; localStorage.cq_code = code;
+  socket.emit('join', { pid, name, code }, (res) => {
+    if (res.error) { $('#err').textContent = res.error; return; }
+    joined = true; me = res.player;
+    $('#join').classList.add('hidden'); $('#game').classList.remove('hidden');
+    hud();
+    if (res.round) startRound(res.round);
+  });
+}
+$('#joinBtn').onclick = join;
+socket.on('connect', () => { if (joined) join(); });
+
+function teamOf(id) { return teams.find((t) => t.id === id); }
+function hud() {
+  if (!me) return;
+  const t = teamOf(me.team);
+  $('#pname').textContent = me.name;
+  $('#score').textContent = me.score;
+  $('#shield').textContent = '🛡️ ' + me.shields;
+  $('#combo').textContent = '🔥 ' + me.combo;
+  if (t) { $('#ticon').textContent = t.icon; $('#tname').textContent = t.ar + ' · ' + t.en; }
+}
+socket.on('me', (p) => { me = p; hud(); });
+
+socket.on('state', (s) => {
+  teams = s.teams; hud();
+  const max = Math.max(1, ...teams.map((t) => t.score));
+  $('#teams').innerHTML = [...teams].sort((a, b) => b.score - a.score).map((t) =>
+    `<div class="tbar ${me && t.id === me.team ? 'me' : ''}"><span>${t.icon}</span><span class="ar" style="width:4rem">${t.ar}</span>` +
+    `<div class="bar"><i style="width:${(100 * t.score) / max}%;background:${t.color}"></i></div><span>${t.score}</span></div>`).join('');
+});
+
+function startTimer(left, total) {
+  clearInterval(tick);
+  const end = Date.now() + left * 1000;
+  const f = () => {
+    const rem = Math.max(0, (end - Date.now()) / 1000);
+    $('#tnum').textContent = Math.ceil(rem);
+    $('#ring').style.strokeDashoffset = 163.4 * (1 - rem / total);
+    if (rem <= 0) clearInterval(tick);
+  };
+  f(); tick = setInterval(f, 100);
+}
+
+function startRound(r) {
+  cur = r; show('round');
+  $('#concept').textContent = r.concept;
+  $('#rtype').textContent = 'Round ' + r.id + ' · ' + (TYPES[r.type] || '');
+  $('#q').textContent = r.q;
+  $('#locked').hidden = true;
+  const teach = r.type === 'teach';
+  $('#opts').hidden = teach; $('#teach').hidden = !teach;
+  $('#ttext').value = ''; $('#ttext').disabled = false; $('#tsend').disabled = false;
+  $('#opts').innerHTML = '';
+  (r.options || []).forEach((o, i) => {
+    const b = document.createElement('button');
+    b.className = 'opt'; b.dir = 'auto';
+    b.innerHTML = `<i>${'ABCD'[i]}</i><span></span>`;
+    b.lastChild.textContent = o;
+    b.onclick = () => {
+      socket.emit('answer', { choice: i });
+      [...$('#opts').children].forEach((x) => (x.disabled = true));
+      b.classList.add('picked'); $('#locked').hidden = false;
+    };
+    $('#opts').appendChild(b);
+  });
+  startTimer(r.left, r.total);
+}
+$('#tsend').onclick = () => {
+  const text = $('#ttext').value.trim(); if (!text) return;
+  socket.emit('answer', { text });
+  $('#ttext').disabled = true; $('#tsend').disabled = true; $('#locked').hidden = false;
+};
+socket.on('round:start', startRound);
+
+socket.on('round:result', (r) => {
+  clearInterval(tick); show('result');
+  const v = $('#verdict');
+  if (!r.answered) { v.textContent = "Time's up"; v.className = 'verdict bad'; }
+  else if (r.ok) { v.textContent = 'Correct!'; v.className = 'verdict ok'; }
+  else { v.textContent = 'Not quite'; v.className = 'verdict bad'; }
+  $('#pts').textContent = r.pts ? '+' + r.pts : '+0';
+  $('#comboNote').textContent = r.ok
+    ? (r.combo >= 3 ? `Combo x${r.combo} · 1.5x points` : `Combo x${r.combo}`)
+    : (r.answered ? 'Combo broken, shield lost' : 'Combo broken');
+  $('#correctText').textContent = r.correctText && !r.ok ? 'Correct answer: ' + r.correctText : '';
+  $('#explain').textContent = r.fb || r.explain || '';
+  const bot = $('#bot');
+  bot.hidden = !r.botReply; bot.textContent = r.botReply ? '🤖 ' + r.botReply : '';
+  me = { ...me, score: r.score, combo: r.combo, shields: r.shields }; hud();
+});
+socket.on('reset', () => { clearInterval(tick); show('lobby'); });
+
+let lostAt = 0;
+$('#lost').onclick = () => {
+  if (Date.now() - lostAt < 20000) return;
+  lostAt = Date.now(); socket.emit('lost');
+  $('#lost').textContent = 'Sent. The lecturer will see it. / اتبعتت للمحاضر';
+};
+</script>
+</body>
+</html>
