@@ -32,7 +32,7 @@ AI agent بيسمع المحاضرة (عربي / English / ميكس) ويحوّ�
 - بديل: شغلي `ngrok http 3000` (أو cloudflared) وحطي اللينك في `PUBLIC_URL` جوه `.env` وأعيدي التشغيل.
 
 ## الشعارات
-حطي صور الهوية من Google Flow في `public/img/` وخليها تظهر بدل الإيموجي (كل فريق عنده icon في `server.js` > `TEAMS`).
+شعار ClassQuest وشعارات الفرق ورسومات الخريطة والدوري والـ Golem موجودة في `public/img/`. لتبديل شعار أو صورة فريق، شوفي [دليل الديمو](DEMO_GUIDE.md#classquest-branding).
 
 ## الملفات
 - `server.js` : المحرك (الجلسة، الجولات، النقاط، الـ combo، الـ AI، الـ demo)

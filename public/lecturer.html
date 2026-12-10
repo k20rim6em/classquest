@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>ClassQuest · Lecturer</title>
+<meta name="theme-color" content="#0e162c">
+<link rel="icon" href="/img/mark.png" type="image/png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&family=Space+Grotesk:wght@400;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/style.css">
@@ -11,7 +13,7 @@
 <body class="lect">
 
 <div class="top">
-  <div class="logo">Class<b>Quest</b></div>
+  <div class="logo"><img class="logoimg" src="/img/logo.png" width="656" height="200" alt="ClassQuest · كلاس كويست" onload="this.nextElementSibling.hidden=true" onerror="this.remove()"><span>Class<b>Quest</b></span></div>
   <nav class="tabs" id="tabs">
     <button data-t="live" class="on">Live</button>
     <button data-t="dash">Dashboard</button>
@@ -29,8 +31,24 @@
     <button class="btn ghost small" id="mic">🎙️ Start mic</button>
     <button class="btn small" id="sim">▶ Simulate lecture</button>
     <button class="btn ghost small" id="bots">+ Demo players</button>
+    <button class="btn small" id="endlec" style="background:var(--violet)">📊 End lecture</button>
     <button class="btn ghost small" id="reset">Reset</button>
+    <button class="btn ghost small" id="mute" title="Sound on/off">🔊</button>
   </div>
+</div>
+
+<div id="rescueDock">
+  <section class="card rescue-card" id="rescue" aria-labelledby="rescueTitle" hidden>
+    <div class="row">
+      <h2 id="rescueTitle">Team rescue vote</h2>
+      <span class="pill rescue-clock" id="rescueClock" hidden></span>
+      <button class="btn small" id="rescueOpen" hidden>Open vote</button>
+      <button class="btn small" id="rescueLaunch" hidden>Launch winning rematch</button>
+      <button class="btn ghost small" id="rescueDismiss" hidden>Dismiss vote</button>
+    </div>
+    <p class="mut" id="rescueStatus" role="status"></p>
+    <p class="err" id="rescueError" role="status" hidden></p>
+  </section>
 </div>
 
 <!-- LIVE -->
@@ -62,11 +80,16 @@
       </div>
     </div>
 
-    <div class="card" id="roundCard" hidden style="display:grid;gap:.8rem">
-      <div class="row"><b id="rTitle"></b><span class="pill" id="rConcept"></span><span class="mut" id="rProg"></span><span class="pill" id="rTime" style="margin-inline-start:auto"></span></div>
-      <p class="rq" id="rQ" dir="auto"></p>
-      <div class="reveal" id="reveal"></div>
-      <p id="rExplain" class="mut" dir="auto"></p>
+    <div id="liveRound">
+      <div class="card question-stage" id="roundCard" hidden>
+        <div class="round-head">
+          <div class="row"><b id="rTitle"></b><span class="pill" id="rConcept"></span><span class="mut" id="rProg"></span></div>
+          <div class="projector-clock" id="roundClock"><b id="rTime"></b></div>
+        </div>
+        <p class="rq" id="rQ" dir="auto"></p>
+        <div class="reveal" id="reveal"></div>
+        <p id="rExplain" class="mut" dir="auto"></p>
+      </div>
     </div>
   </div>
 
@@ -98,33 +121,93 @@
   </div>
 </section>
 
-<!-- WORLD (sample data) -->
+<!-- WORLD (live from concept mastery) -->
 <section id="t-world" hidden class="stack">
-  <div class="row"><b>Deep Learning world</b><span class="pill">8 held</span><span class="pill">3 fading</span><span class="pill" style="color:var(--pink)">1 under attack</span><span class="mut">Sample data</span></div>
+  <header class="card world-heading" id="worldHeading">
+    <h2>Deep Learning world</h2>
+    <p class="mut">Updates live as the class answers. Tiles under 45% come under attack.</p>
+    <div class="row"><span class="pill" id="wHeld" style="color:var(--amber)"></span><span class="pill" id="wFade"></span><span class="pill" id="wAtk" style="color:var(--pink)"></span><span class="pill" id="wNew"></span></div>
+  </header>
+  <section class="rescue-stage" id="rescueStage" hidden>
+    <div id="rescueStageControls"></div>
+    <header class="rescue-outcome" id="rescueOutcome" role="status" hidden>
+      <h2 id="rescueOutcomeTitle"></h2>
+      <p id="rescueOutcomeDetail"></p>
+    </header>
+    <div class="victory-banner" id="rescueVictor" role="status" hidden>
+      <img src="/img/mark.png" width="128" height="128" alt="">
+      <div><span>Vote winner</span><strong id="rescueVictorName" dir="auto"></strong></div>
+    </div>
+    <div class="rescue-tiles" id="rescueTiles"></div>
+    <div id="rescueQuestion"></div>
+  </section>
   <div class="world" id="world"></div>
 </section>
 
-<!-- LEAGUE (sample data) -->
+<!-- LEAGUE (your 4 teams are live, rivals are sample) -->
 <section id="t-league" hidden class="card">
-  <div class="row" style="margin-bottom:.6rem"><b>Silver League</b><span class="pill">ends in 2d 14h</span><span class="pill" style="color:var(--ok)">Top 2 promoted to Gold</span><span class="mut">Sample data</span></div>
+  <header class="league-heading">
+    <img class="league-crest" src="/img/league-silver.png" width="180" height="180" alt="">
+    <div>
+      <div class="row"><h2>Silver League</h2><span class="pill">ends in 2d 14h</span></div>
+      <p class="mut">Today's session points are added live to each team's weekly total</p>
+    </div>
+    <span class="pill league-promotion"><img src="/img/league-gold.png" width="180" height="185" alt="">Top 2 promoted to Gold</span>
+  </header>
   <table id="league"></table>
 </section>
 
-<!-- BOSS (sample data) -->
-<section id="t-boss" hidden class="card" style="max-width:640px;margin:auto;display:grid;gap:.8rem">
-  <div class="row"><b>The Midterm Golem</b><span class="mut">Midterm week · sample data</span></div>
-  <div class="golem" id="golem">🗿</div>
-  <div class="hp"><i id="hp" style="width:62%"></i></div>
-  <div class="row"><b id="hpText">HP 620 / 1000</b><span id="lives" style="margin-inline-start:auto;font-size:1.4rem">❤️❤️❤️❤️🤍</span></div>
-  <p class="mut">Aimed at weak spots: Learning rate 41%, Backprop 48%</p>
-  <div class="row"><button class="btn" id="hit">Team attack</button><span class="mut" id="bossMsg"></span></div>
+<!-- BOSS (class-wide, live) -->
+<section id="t-boss" hidden class="card boss">
+  <header class="boss-heading"><h2 id="bName">The Midterm Golem</h2><p class="mut">Every correct answer is an attack. Wrong rounds cost the class a heart.</p></header>
+  <div class="golemwrap"><img class="golem" id="golem" src="/img/golem.png" width="320" height="295" alt=""></div>
+  <div class="hp"><i id="hp" style="width:100%"></i></div>
+  <div class="row"><b id="hpText">HP</b><span class="hearts" id="lives"></span></div>
+  <div class="boss-bursts" id="bossBursts" aria-label="Damage this round by team" hidden></div>
+  <p class="mut" id="bossWeak"></p>
+  <div id="bossTeams" style="display:grid;gap:.5rem"></div>
+  <div class="banner" id="bossBanner" hidden>🏆 Golem Breaker! The class defeated the Midterm Golem</div>
 </section>
 
+<!-- LECTURE REPORT -->
+<div class="modal" id="report" hidden>
+  <div class="sheet">
+    <div class="row"><img class="report-mark" src="/img/mark.png" width="128" height="128" alt="ClassQuest"><b style="font-size:1.5rem">Lecture report</b><span class="aitag" id="aiTag" hidden>✨ written by Claude</span>
+      <span style="margin-inline-start:auto" class="row"><button class="btn ghost small" id="rPrint">Print / save PDF</button><button class="btn small" id="rClose">Close</button></span></div>
+    <p id="repSummary" dir="auto" style="font-size:1.1rem;line-height:1.6"></p>
+    <div class="kpis">
+      <div class="kpi"><b id="kRounds">0</b><span>Rounds played</span></div>
+      <div class="kpi"><b id="kAcc">0%</b><span>Class accuracy</span></div>
+      <div class="kpi"><b id="kPart">0%</b><span>Participation</span></div>
+      <div class="kpi"><b id="kLost">0</b><span>"I'm lost" signals</span></div>
+    </div>
+    <div class="cols">
+      <div style="display:grid;gap:.7rem;align-content:start">
+        <b>Revisit next lecture</b>
+        <div id="repActions" style="display:grid;gap:.5rem"></div>
+        <b>Mastered</b>
+        <div class="chips" id="repStrong"></div>
+        <b>Understanding per round</b>
+        <div id="repRounds" style="display:grid;gap:.4rem"></div>
+      </div>
+      <div style="display:grid;gap:.7rem;align-content:start">
+        <b>Winning teams</b>
+        <div class="podium" id="repTeams"></div>
+        <b>Top players</b>
+        <div class="podium" id="repTop"></div>
+        <b>Boss</b>
+        <div class="podium"><div id="repBoss"></div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
 <script src="/socket.io/socket.io.js"></script>
+<script src="/fx.js"></script>
 <script>
 const $ = (s) => document.querySelector(s);
 const socket = io();
-let teams = [], roundTimer = null, micOn = false, rec = null;
+let teams = [], roundTimer = null, micOn = false, rec = null, lastState = null, currentTab = 'live';
 const TYPES = { quiz: 'Quiz', predict: 'Predict the outcome', spot: 'Spot the mistake', teach: 'Teach the bot' };
 const AGENT = {
   idle: 'Idle', listening: 'Listening', waiting: 'Waiting for the idea to finish', thinking: 'Creating a round',
@@ -132,19 +215,36 @@ const AGENT = {
   noai: 'No API key. Add ANTHROPIC_API_KEY to .env or use Simulate',
 };
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const tOf = (id) => teams.find((t) => t.id === id) || { icon: '❔', ar: '', en: id };
+document.addEventListener('pointerdown', () => SFX.unlock(), { once: true });
 
 // ----- tabs -----
-$('#tabs').onclick = (e) => {
-  const t = e.target.dataset.t; if (!t) return;
-  document.querySelectorAll('#tabs button').forEach((b) => b.classList.toggle('on', b === e.target));
+function openTab(t) {
+  if (t === 'boss' && currentTab !== 'boss') {
+    const arena = $('.golemwrap');
+    $('#golem').classList.remove('hit');
+    arena.classList.remove('boss-entrance');
+    void arena.offsetWidth;
+    arena.classList.add('boss-entrance');
+  }
+  currentTab = t;
+  document.querySelectorAll('#tabs button').forEach((b) => b.classList.toggle('on', b.dataset.t === t));
   ['live', 'dash', 'world', 'league', 'boss'].forEach((k) => ($('#t-' + k).hidden = k !== t));
-};
+  const btn = document.querySelector(`#tabs button[data-t="${t}"]`); btn && btn.classList.remove('ping');
+  mountRescueProjection();
+}
+$('#tabs').onclick = (e) => { const t = e.target.dataset.t; if (t) openTab(t); };
+const pingTab = (t) => { const b = document.querySelector(`#tabs button[data-t="${t}"]`); if (b && !b.classList.contains('on')) b.classList.add('ping'); };
 
 // ----- init -----
-socket.emit('lecturer:hello', null, (d) => {
-  $('#qr').src = d.qr; $('#url').textContent = d.url; $('#code').textContent = d.state.code;
-  $('#aiPill').textContent = d.hasAI ? 'AI: live' : 'AI: demo only';
-  d.transcript.forEach(addLine); renderState(d.state);
+socket.on('connect', () => {
+  socket.emit('lecturer:hello', null, (d) => {
+    $('#qr').src = d.qr; $('#url').textContent = d.url; $('#code').textContent = d.state.code;
+    $('#aiPill').textContent = d.hasAI ? 'AI: live' : 'AI: demo only';
+    $('#transcript').replaceChildren();
+    d.transcript.forEach(addLine); renderState(d.state);
+    if (d.round) renderRound(d.round);
+  });
 });
 
 function addLine(t) {
@@ -159,6 +259,8 @@ let autoLeft = 0, autoT = null;
 socket.on('plan', (p) => {
   clearInterval(autoT);
   $('#plan').hidden = !p; if (!p) return;
+  if (currentTab === 'world' && (lastState?.rescueRematch?.finished || lastState?.rescue?.phase === 'empty')) openTab('live');
+  SFX.play('ping');
   $('#pType').textContent = 'Next: ' + (TYPES[p.type] || p.type);
   $('#pConcept').textContent = p.concept; $('#pQ').textContent = p.q; $('#pWhy').textContent = 'Agent reasoning: ' + p.why;
   autoLeft = p.auto;
@@ -170,48 +272,96 @@ $('#skip').onclick = () => socket.emit('plan:skip');
 $('#edit').onclick = () => { const q = prompt('Edit the question', $('#pQ').textContent); if (q) socket.emit('plan:edit', q); };
 
 // ----- round -----
-socket.on('round:start', (r) => {
+function renderRound(r) {
+  SFX.play('start');
   $('#roundCard').hidden = false;
   $('#rTitle').textContent = 'Round ' + r.id + ' · ' + (TYPES[r.type] || '');
   $('#rConcept').textContent = r.concept; $('#rQ').textContent = r.q;
   $('#rProg').textContent = '0 answered'; $('#rExplain').textContent = '';
   $('#reveal').innerHTML = (r.options || []).map((o, i) =>
-    `<div class="rv"><b>${'ABCD'[i]}</b><span dir="auto">${esc(o)}</span></div>`).join('') ||
+    `<div class="rv"><b class="answer-key">${'ABCD'[i]}</b><span dir="auto">${esc(o)}</span></div>`).join('') ||
     '<span class="mut">Students are fixing the robot in free text…</span>';
   clearInterval(roundTimer);
-  const end = Date.now() + r.left * 1000;
-  const f = () => { const s = Math.max(0, Math.ceil((end - Date.now()) / 1000)); $('#rTime').textContent = s + 's'; if (!s) clearInterval(roundTimer); };
-  f(); roundTimer = setInterval(f, 250);
+  const clock = $('#roundClock');
+  clock.classList.remove('done');
+  const end = performance.now() + r.left * 1000; let lastTick = -1;
+  const f = () => {
+    const left = Math.max(0, (end - performance.now()) / 1000);
+    const s = Math.ceil(left);
+    clock.style.setProperty('--remaining', `${Math.min(100, 100 * left / r.total)}%`);
+    clock.classList.toggle('urgent', s <= 5);
+    $('#rTime').textContent = s + 's';
+    if (s <= 5 && s > 0 && s !== lastTick) { lastTick = s; SFX.play('tick'); }
+    if (!s) clearInterval(roundTimer);
+  };
+  roundTimer = setInterval(f, 100); f();
+}
+socket.on('round:start', (r) => {
+  if (r.rescueTarget) openTab('world');
+  else if (currentTab === 'world' && (lastState?.rescueRematch || lastState?.rescue)) openTab('live');
+  renderRound(r);
 });
 socket.on('round:progress', (p) => ($('#rProg').textContent = `${p.answered}/${p.total} answered`));
 socket.on('round:end', (s) => {
   clearInterval(roundTimer); $('#rTime').textContent = 'Done';
-  const max = Math.max(1, ...s.counts);
-  if (s.type !== 'teach')
-    $('#reveal').innerHTML = s.options.map((o, i) =>
-      `<div class="rv ${i === s.correct ? 'right' : ''}"><b>${'ABCD'[i]}</b><div><div dir="auto" style="margin-bottom:.2rem">${esc(o)}</div><div class="bar"><i style="width:${(100 * s.counts[i]) / max}%"></i></div></div><b>${s.counts[i]}</b></div>`).join('');
-  else $('#reveal').innerHTML = `<div class="pill">AI teaching score: ${s.avgTeach ?? 0}/100</div>`;
+  $('#roundClock').classList.add('done');
+  $('#roundClock').classList.remove('urgent');
+  SFX.play('reveal');
+  const total = Math.max(1, s.counts.reduce((sum, count) => sum + count, 0));
+  if (s.type !== 'teach') {
+    $('#reveal').innerHTML = s.options.map((o, i) => {
+      const share = 100 * s.counts[i] / total;
+      return `<div class="rv revealed ${i === s.correct ? 'right flash' : ''}">
+        <b class="answer-key">${'ABCD'[i]}</b>
+        <div><div dir="auto">${esc(o)}</div><div class="bar"><i style="width:0" data-w="${share}"></i></div></div>
+        <b class="answer-share" title="${s.counts[i]} ${s.counts[i] === 1 ? 'answer' : 'answers'}">${Math.round(share)}%</b>
+      </div>`;
+    }).join('');
+    // two frames so the browser sees width 0 first, then animates the bars to their value
+    requestAnimationFrame(() => requestAnimationFrame(() => document.querySelectorAll('#reveal .bar i').forEach((i) => (i.style.width = i.dataset.w + '%'))));
+  } else $('#reveal').innerHTML = `<div class="pill">AI teaching score: ${s.avgTeach ?? 0}/100</div>`;
   $('#rExplain').textContent = s.explain;
   renderLast(s);
 });
 
 // ----- state -----
 socket.on('state', renderState);
+const teamEls = {};
+function renderTeams(list) {
+  const box = $('#teams'), max = Math.max(1, ...list.map((t) => t.score));
+  [...list].sort((a, b) => b.score - a.score).forEach((t, i) => {
+    let el = teamEls[t.id];
+    if (!el) {
+      el = teamEls[t.id] = document.createElement('div'); el.className = 'team'; el.style.setProperty('--c', t.color);
+      el.innerHTML = '<span class="ico"></span><div><div class="row"><b class="ar"></b><span class="mut" style="font-size:.8rem"></span></div><div class="bar"><i></i></div></div><b class="sc">0</b>';
+      box.appendChild(el);
+    }
+    el.querySelector('.ico').innerHTML = teamIcon(t, 44);
+    el.querySelector('.ar').textContent = t.ar;
+    el.querySelector('.mut').textContent = `${t.en} · ${t.members}`;
+    el.querySelector('.bar i').style.width = (100 * t.score) / max + '%';
+    countTo(el.querySelector('.sc'), t.score);
+    el.style.order = i; el.classList.toggle('lead', i === 0 && t.score > 0);
+  });
+}
 function renderState(s) {
-  teams = s.teams;
+  const was = lastState;
+  lastState = s; teams = s.teams;
+  if ((s.rescue && s.rescue.phase !== 'empty' && s.rescue.id !== was?.rescue?.id) ||
+      (s.rescueRematch && (s.rescueRematch.roundId !== was?.rescueRematch?.roundId ||
+        (s.rescueRematch.finished && !was?.rescueRematch?.finished)))) openTab('world');
   $('#joined').textContent = `${s.players} students joined · ${s.teams.length} teams`;
-  const max = Math.max(1, ...s.teams.map((t) => t.score));
-  $('#teams').innerHTML = [...s.teams].sort((a, b) => b.score - a.score).map((t) =>
-    `<div class="team" style="--c:${t.color}"><span class="ico">${t.icon}</span><div><div class="row"><b class="ar">${t.ar}</b><span class="mut" style="font-size:.8rem">${t.en} · ${t.members}</span></div><div class="bar"><i style="width:${(100 * t.score) / max}%"></i></div></div><b>${t.score}</b></div>`).join('');
+  renderTeams(s.teams);
   $('#top').innerHTML = s.top.map((p, i) => {
-    const t = s.teams.find((x) => x.id === p.team);
-    return `<div class="row"><span>${i + 1}</span><span>${t.icon}</span><span style="flex:1">${esc(p.name)}</span><b>${p.score}</b></div>`;
+    const t = tOf(p.team);
+    return `<div class="row"><span>${i + 1}</span><span>${teamIcon(t, 22)}</span><span style="flex:1">${esc(p.name)}</span><b>${p.score}</b></div>`;
   }).join('') || '<span class="mut">No players yet</span>';
   $('#lost5').textContent = s.lost5;
   $('#concepts').innerHTML = s.concepts.length ? s.concepts.map((c) =>
     `<div class="concept ${c.pct < 60 ? 'low' : ''}"><div class="row"><b>${esc(c.name)}</b><span class="mut" style="margin-inline-start:auto">${c.pct}% · ${c.total} answers</span></div><div class="bar"><i style="width:${c.pct}%"></i></div></div>`).join('')
     : '<span class="mut">Play a round to see understanding by concept.</span>';
   if (s.last) renderLast(s.last);
+  renderWorld(s, was); renderLeague(s.teams); renderBoss(s.boss); renderRescue(s);
 }
 function renderLast(s) {
   $('#lastTitle').textContent = `Round ${s.id}: ${s.pctWrong}% wrong · ${s.concept}`;
@@ -220,12 +370,235 @@ function renderLast(s) {
   $('#teachScore').hidden = s.avgTeach == null; if (s.avgTeach != null) $('#teachScore').textContent = `AI teaching score ${s.avgTeach}/100`;
 }
 $('#rematch').onclick = () => socket.emit('rematch');
-socket.on('reset', () => { $('#transcript').innerHTML = ''; $('#roundCard').hidden = true; $('#plan').hidden = true; });
+
+// ----- TEAM RESCUE VOTE -----
+let rescueTimer;
+function mountRescueProjection() {
+  const onWorld = currentTab === 'world';
+  const controls = onWorld && lastState?.rescue ? $('#rescueStageControls') : $('#rescueDock');
+  if ($('#rescue').parentElement !== controls) controls.appendChild($('#rescue'));
+  const question = onWorld && !lastState?.rescue && lastState?.rescueRematch ? $('#rescueQuestion') : $('#liveRound');
+  if ($('#roundCard').parentElement !== question) question.appendChild($('#roundCard'));
+}
+
+function renderRescue({ rescue, canOpenRescue }) {
+  const phase = rescue?.phase;
+  $('#rescue').hidden = !rescue && !canOpenRescue;
+  $('#rescueOpen').hidden = !canOpenRescue;
+  $('#rescueLaunch').hidden = phase !== 'ready';
+  $('#rescueDismiss').hidden = !rescue || phase === 'launching';
+  $('#rescueClock').hidden = phase !== 'open';
+  clearInterval(rescueTimer);
+  if (phase === 'open') rescueTimer = rescueCountdown($('#rescueClock'), rescue.remainingMs);
+
+  const winner = rescue?.options[rescue.winner];
+  const tied = phase === 'ready' && rescue.options[0].votes === rescue.options[1].votes;
+  const messages = {
+    open: 'Students have 10 seconds to vote on their phones.',
+    ready: tied ? 'Tied votes go to lower mastery, then map order.' : `${winner?.name} won the vote.`,
+    launching: `Preparing the ${winner?.name} rematch…`,
+    empty: 'No votes were cast. Open a new vote when the class is ready.',
+  };
+  const status = messages[phase] || 'Let the class choose which weak concept to revisit.';
+  $('#rescueStatus').classList.toggle('vote-won', phase === 'ready' && !tied);
+  if ($('#rescueStatus').textContent !== status) $('#rescueStatus').textContent = status;
+
+  $('#rematch').disabled = Boolean(rescue && phase !== 'empty');
+  mountRescueProjection();
+}
+
+function rescueAction(button, event, ...args) {
+  button.disabled = true;
+  $('#rescueError').hidden = true;
+  socket.timeout(20000).emit(event, ...args, (error, result) => {
+    button.disabled = false;
+    if (!error && !result.error) return;
+    $('#rescueError').textContent = result?.error || 'The request timed out. Check the current vote before retrying.';
+    $('#rescueError').hidden = false;
+  });
+}
+$('#rescueOpen').onclick = (e) => rescueAction(e.currentTarget, 'rescue:open');
+$('#rescueLaunch').onclick = (e) => rescueAction(e.currentTarget, 'rescue:launch', lastState.rescue.id);
+$('#rescueDismiss').onclick = (e) => rescueAction(e.currentTarget, 'rescue:dismiss', lastState.rescue.id);
+
+// ----- WORLD MAP (live) -----
+const tileEls = new Map();
+const STATUS_TXT = { held: 'Held', fading: 'Fading', attack: 'Under attack', new: 'Not explored yet' };
+const LANDMARK_POSITIONS = ['4%', '72%', '43%', '96%'];
+function createTile(name) {
+  const el = document.createElement('article');
+  el.className = 'tile';
+  el.innerHTML = `<div class="landmark" aria-hidden="true">
+      <span class="landmark-banner"></span>
+      <span class="landmark-crack"></span>
+      <span class="landmark-embers"></span>
+      <span class="landmark-flag"></span>
+    </div>
+    <h3 class="tile-name" dir="auto"></h3>
+    <p class="tile-status mut"></p>
+    <div class="bar tile-mastery"><i></i></div>
+    <div class="tile-vote" hidden>
+      <div class="row"><span class="tile-vote-label"></span><strong class="tile-vote-count"></strong></div>
+      <div class="bar"><i></i></div>
+    </div>
+    <p class="tile-note">Defend: run a rematch</p>`;
+  el.querySelector('.tile-name').textContent = name;
+  tileEls.set(name, el);
+  return el;
+}
+
+function renderWorld({ world, rescue, rescueRematch }, previous) {
+  const focus = $('#rescueTiles');
+  const map = $('#world');
+  const finalists = rescue && rescue.phase !== 'empty' ? rescue.options : [];
+  const rematch = !rescue ? rescueRematch : null;
+  const victor = finalists[rescue?.winner];
+  const recovered = rematch?.finished && rematch.status === 'held';
+  const justRecovered = recovered && (previous?.rescueRematch?.roundId !== rematch.roundId ||
+    !previous.rescueRematch.finished);
+  const totalVotes = finalists.reduce((total, option) => total + option.votes, 0);
+  const n = { held: 0, fading: 0, attack: 0, new: 0 };
+  $('#rescueStage').hidden = !rescue && !rematch;
+  $('#rescueStage').classList.toggle('rescue-playing', Boolean(rematch));
+  $('#worldHeading').hidden = !$('#rescueStage').hidden;
+  $('#rescueOutcome').hidden = !rematch;
+  $('#rescueVictor').hidden = !victor;
+  if (victor && $('#rescueVictorName').textContent !== victor.name) $('#rescueVictorName').textContent = victor.name;
+  if (rematch) {
+    const title = rematch.finished
+      ? `${rematch.name} ${recovered ? 'reclaimed' : 'still ' + STATUS_TXT[rematch.status].toLowerCase()}`
+      : 'Rescue rematch';
+    const detail = rematch.finished
+      ? `Mastery ${rematch.before}% → ${rematch.pct}% · 65% needed to hold the tile`
+      : 'Reach 65% mastery to reclaim this tile.';
+    if ($('#rescueOutcomeTitle').textContent !== title) $('#rescueOutcomeTitle').textContent = title;
+    if ($('#rescueOutcomeDetail').textContent !== detail) $('#rescueOutcomeDetail').textContent = detail;
+  }
+
+  for (const [name, el] of tileEls) {
+    if (!world.some((tile) => tile.name === name)) { el.remove(); tileEls.delete(name); }
+  }
+  world.forEach((t, idx) => {
+    n[t.status]++;
+    const el = tileEls.get(t.name) || createTile(t.name);
+    const optionIndex = finalists.findIndex((option) => option.name === t.name);
+    const option = finalists[optionIndex];
+    const target = rematch?.name === t.name;
+    const container = option || target ? focus : map;
+    const prev = el.dataset.status;
+    if (el.parentElement !== container) container.appendChild(el);
+    if (prev && prev !== t.status) {
+      el.classList.remove('changed'); void el.offsetWidth; el.classList.add('changed');
+      if (t.status === 'attack') { SFX.play('alarm'); toast(`⚠️ "${t.name}" is under attack (${t.pct}%). Time for a rematch.`, 'bad'); pingTab('world'); }
+      else if (prev === 'attack' && !target) { SFX.play('heal'); toast(`🛡️ "${t.name}" recovered to ${t.pct}%`, 'good'); }
+    }
+    if (prev !== t.status) {
+      if (prev) el.classList.remove(prev);
+      el.classList.add(t.status);
+      el.dataset.status = t.status;
+    }
+    const winner = option && optionIndex === rescue.winner;
+    el.classList.toggle('rescue-winner', Boolean(winner || target));
+    el.classList.toggle('vote-banner', Boolean(option));
+    el.classList.toggle('rival-banner', optionIndex === 1);
+    el.classList.toggle('rescued', Boolean(target && recovered));
+    if (target && justRecovered) SFX.play('heal');
+    el.style.order = option ? optionIndex : idx;
+    el.style.setProperty('--landmark-x', LANDMARK_POSITIONS[idx % LANDMARK_POSITIONS.length]);
+    el.querySelector('.tile-status').textContent = STATUS_TXT[t.status] +
+      (t.pct == null ? '' : ` · ${t.pct}% mastery`);
+    el.querySelector('.tile-mastery').hidden = t.pct == null;
+    el.querySelector('.tile-mastery i').style.width = `${t.pct ?? 0}%`;
+    el.querySelector('.tile-note').hidden = t.status !== 'attack' || Boolean(option || target);
+    el.querySelector('.tile-vote').hidden = !option;
+    if (option) {
+      el.querySelector('.tile-vote-label').textContent = winner ? 'Vote winner' : '';
+      el.querySelector('.tile-vote-count').textContent = `${option.votes} ${option.votes === 1 ? 'vote' : 'votes'}`;
+      el.querySelector('.tile-vote i').style.width = `${totalVotes ? option.votes * 100 / totalVotes : 0}%`;
+    }
+  });
+  $('#wHeld').textContent = n.held + ' held'; $('#wFade').textContent = n.fading + ' fading';
+  $('#wAtk').textContent = n.attack + ' under attack'; $('#wNew').textContent = n.new + ' unexplored';
+}
+
+// ----- LEAGUE (your teams live + sample rivals) -----
+const BASE = { falcon: 4820, sphinx: 4610, cedar: 4290, oryx: 4105 };
+const RIVALS = [['🐪', 'Desert Runners', 3880], ['⛵', 'Dhow Sailors', 3540], ['🏺', 'Zellige Crew', 3210]];
+function renderLeague(list) {
+  const rows = list.map((t) => ({ icon: teamIcon(t, 24), name: `${t.ar} · ${t.en}`, pts: (BASE[t.id] || 4000) + t.score, gain: t.score, mine: true }))
+    .concat(RIVALS.map(([i, n, p]) => ({ icon: i, name: n, pts: p, gain: 0, mine: false })))
+    .sort((a, b) => b.pts - a.pts);
+  $('#league').innerHTML = '<tr><th>#</th><th>Team</th><th>Weekly points</th></tr>' + rows.map((r, k) =>
+    `<tr class="${k < 2 ? 'up' : k >= rows.length - 2 ? 'down' : ''} ${r.mine ? 'me' : ''}"><td>${k + 1}</td><td>${r.icon} <span class="ar">${r.name}</span></td><td><b>${r.pts}</b>${r.gain ? `<span class="gain">+${r.gain} today</span>` : ''}</td></tr>`).join('');
+}
+
+// ----- BOSS (live) -----
+function renderBoss(b) {
+  if (!b) return;
+  $('#bName').textContent = b.name;
+  $('#hp').style.width = (100 * b.hp) / Math.max(1, b.max) + '%';
+  $('#hpText').textContent = `HP ${b.hp} / ${b.max}`;
+  $('#lives').textContent = '❤️'.repeat(b.lives) + '🤍'.repeat(5 - b.lives);
+  $('#bossWeak').textContent = b.weak.length ? 'Aimed at the class weak spots: ' + b.weak.map((w) => `${w.name} ${w.pct}%`).join(' · ') : 'Play a round: weak spots show up here.';
+  $('#golem').classList.toggle('defeated', b.defeated); $('#bossBanner').hidden = !b.defeated;
+  const mx = Math.max(1, ...Object.values(b.byTeam), 1);
+  $('#bossTeams').innerHTML = teams.length ? '<b>Damage by team</b>' + teams.map((t) =>
+    `<div class="tdmg" style="--c:${t.color}"><span>${teamIcon(t, 24)}</span><div class="bar"><i style="width:${(100 * (b.byTeam[t.id] || 0)) / mx}%"></i></div><b>${b.byTeam[t.id] || 0}</b></div>`).join('') : '';
+}
+socket.on('boss:hit', (h) => {
+  const bursts = $('#bossBursts');
+  const hits = teams.filter((team) => h.teamDmg[team.id] > 0);
+  bursts.hidden = !hits.length;
+  bursts.innerHTML = hits.map((team, index) =>
+    `<div class="boss-burst" style="--team-accent:${team.color};--burst-delay:${index * 80}ms">
+      ${teamIcon(team, 44)} <div><strong>−${h.teamDmg[team.id]} HP</strong><span>${esc(team.en)}</span></div>
+    </div>`).join('');
+  if (!h.dmg) return;
+  const g = $('#golem'); g.classList.remove('hit'); void g.offsetWidth; g.classList.add('hit');
+  const f = document.createElement('div'); f.className = 'dmgfloat'; f.textContent = '-' + h.dmg; $('.golemwrap').appendChild(f); setTimeout(() => f.remove(), 1700);
+  SFX.play('hit'); renderBoss(h.boss);
+  toast(`🗡️ The class hit the Golem for ${h.dmg}`, 'gold'); pingTab('boss');
+  if (h.defeated) setTimeout(() => { SFX.play('victory'); confetti(220, { power: 12 }); setTimeout(() => confetti(160, { x: innerWidth * 0.2, y: innerHeight * 0.5 }), 400); setTimeout(() => confetti(160, { x: innerWidth * 0.8, y: innerHeight * 0.5 }), 700); toast('🏆 Golem Breaker! The class defeated the boss', 'good'); }, 700);
+});
+
+// ----- REPORT -----
+const TYPE_SHORT = { quiz: 'Quiz', predict: 'Predict', spot: 'Spot', teach: 'Teach' };
+socket.on('report', (r) => {
+  SFX.play('victory'); $('#aiTag').hidden = true;
+  $('#repSummary').textContent = r.summary;
+  $('#kRounds').textContent = r.rounds; $('#kAcc').textContent = r.accuracy + '%'; $('#kPart').textContent = r.participation + '%'; $('#kLost').textContent = r.lost;
+  $('#repActions').innerHTML = r.actions.length ? r.actions.map((a) =>
+    `<div class="act ${a.status}"><b dir="auto">${esc(a.concept)} · ${a.pct}%</b><span class="mut" dir="auto" style="font-size:.9rem">${esc(a.tip)}</span></div>`).join('')
+    : '<span class="mut">Nothing to revisit. Great lecture!</span>';
+  $('#repStrong').innerHTML = r.strong.map((c) => `<span class="chip2">${esc(c.name)} · ${c.pct}%</span>`).join('') || '<span class="mut">Not yet.</span>';
+  $('#repRounds').innerHTML = r.perRound.map((p) => {
+    const ok = 100 - p.pctWrong;
+    return `<div class="concept ${ok < 60 ? 'low' : ''}"><div class="row"><span style="font-size:.9rem" dir="auto">R${p.id} · ${esc(p.concept)} <span class="mut">(${TYPE_SHORT[p.type] || p.type})</span></span><span class="mut" style="margin-inline-start:auto">${ok}%</span></div><div class="bar"><i style="width:${ok}%"></i></div></div>`;
+  }).join('');
+  $('#repTeams').innerHTML = r.teams.map((t, i) => `<div><b>${['🥇', '🥈', '🥉', '4'][i] || i + 1}</b>${teamIcon(t, 24)}<span class="ar" style="flex:1">${t.ar} · ${t.en}</span><b>${t.score}</b></div>`).join('');
+  $('#repTop').innerHTML = r.top.map((p, i) => `<div><b>${i + 1}</b>${teamIcon(tOf(p.team), 22)}<span style="flex:1">${esc(p.name)}</span><b>${p.score}</b></div>`).join('') || '<span class="mut">No players</span>';
+  $('#repBoss').textContent = r.boss.defeated ? `🏆 Defeated. ${r.boss.name} fell with ${r.boss.lives} hearts left.` : `${r.boss.name} survived with ${r.boss.hp}/${r.boss.max} HP.`;
+  $('#report').hidden = false; setTimeout(() => confetti(90), 250);
+});
+socket.on('report:summary', (t) => { $('#repSummary').textContent = t; $('#aiTag').hidden = false; });
+$('#rClose').onclick = () => ($('#report').hidden = true);
+$('#rPrint').onclick = () => window.print();
+$('#endlec').onclick = () => socket.emit('lecture:end');
+
+socket.on('reset', () => {
+  clearInterval(roundTimer);
+  $('#transcript').innerHTML = ''; $('#roundCard').hidden = true; $('#plan').hidden = true; $('#report').hidden = true;
+  $('#bossBursts').hidden = true; $('#bossBursts').replaceChildren();
+  tileEls.forEach((tile) => tile.remove());
+  tileEls.clear();
+});
 
 // ----- controls -----
-$('#sim').onclick = () => socket.emit('demo:start');
+$('#sim').onclick = () => { SFX.unlock(); socket.emit('demo:start'); };
 $('#bots').onclick = () => socket.emit('bots:add');
 $('#reset').onclick = () => confirm('Reset scores and transcript?') && socket.emit('reset');
+const muteBtn = () => ($('#mute').textContent = SFX.muted ? '🔇' : '🔊');
+$('#mute').onclick = () => { SFX.toggle(); muteBtn(); SFX.play('ping'); }; muteBtn();
 $('#mic').onclick = () => {
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   if (!SR) return alert('Live speech needs Chrome or Edge. Use "Simulate lecture" instead.');
@@ -235,25 +608,6 @@ $('#mic').onclick = () => {
   rec.onresult = (e) => { for (let i = e.resultIndex; i < e.results.length; i++) if (e.results[i].isFinal) socket.emit('transcript', e.results[i][0].transcript.trim()); };
   rec.onend = () => { if (micOn) try { rec.start(); } catch (e) {} };
   rec.start();
-};
-
-// ----- sample screens: world, league, boss -----
-const WORLD = [['Backprop', 'attack'], ['Learning rate', 'held'], ['Loss functions', 'held'], ['Gradient descent', 'held'], ['Activation functions', 'held'],
-  ['Overfitting', 'fading'], ['Regularization', 'held'], ['Batch norm', 'fading'], ['CNN basics', 'held'], ['Optimizers', 'held'], ['Dropout', 'fading'], ['Embeddings', 'held']];
-$('#world').innerHTML = WORLD.map(([n, s]) => `<div class="tile ${s}"><b>${n}</b><span class="mut" style="font-size:.85rem">${{ held: 'Held', fading: 'Fading', attack: 'Under attack' }[s]}</span>${s === 'attack' ? '<span style="color:var(--pink);font-size:.85rem">Defend: 3 questions</span>' : ''}</div>`).join('');
-
-const LEAGUE = [['🦅', 'صقور · Falcon Force', 4820, 'up'], ['🦁', 'سفنكس · Sphinx Squad', 4610, 'up'], ['🌲', 'أرز · Cedar Clan', 4290, ''], ['🦌', 'مها · Oryx Order', 4105, ''],
-  ['🐪', 'Desert Runners', 3880, ''], ['⛵', 'Dhow Sailors', 3540, 'down'], ['🏺', 'Zellige Crew', 3210, 'down']];
-$('#league').innerHTML = '<tr><th>#</th><th>Team</th><th>Weekly points</th></tr>' + LEAGUE.map(([i, n, p, z], k) =>
-  `<tr class="${z}"><td>${k + 1}</td><td>${i} <span class="ar">${n}</span></td><td><b>${p}</b></td></tr>`).join('');
-
-let hp = 620, lives = 5;
-$('#hit').onclick = () => {
-  if (hp <= 0) { hp = 1000; lives = 5; $('#bossMsg').textContent = ''; }
-  hp = Math.max(0, hp - 120); const g = $('#golem'); g.classList.add('hit'); setTimeout(() => g.classList.remove('hit'), 140);
-  $('#hp').style.width = hp / 10 + '%'; $('#hpText').textContent = `HP ${hp} / 1000`;
-  $('#lives').textContent = '❤️'.repeat(lives) + '🤍'.repeat(5 - lives);
-  if (hp === 0) $('#bossMsg').textContent = 'Golem Breaker badge earned!';
 };
 </script>
 </body>

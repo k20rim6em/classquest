@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>ClassQuest</title>
+<meta name="theme-color" content="#0e162c">
+<link rel="icon" href="/img/mark.png" type="image/png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&family=Space+Grotesk:wght@400;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/style.css">
@@ -12,8 +14,8 @@
 
 <div id="join" class="screen">
   <div class="center">
-    <div class="logo">Class<b>Quest</b></div>
-    <p class="mut ar">انضم للفريق وابدأ اللعب. من غير تطبيق ولا حساب.</p>
+    <div class="logo"><img class="logoimg" src="/img/logo.png" width="656" height="200" alt="ClassQuest · كلاس كويست" onload="this.nextElementSibling.hidden=true" onerror="this.remove()"><span>Class<b>Quest</b></span></div>
+    <p class="mut ar" dir="rtl">انضم للفريق وابدأ اللعب. من غير تطبيق ولا حساب.</p>
     <input id="name" placeholder="Your name / اسمك" maxlength="16" autocomplete="nickname">
     <input id="code" placeholder="Session code / كود الجلسة" maxlength="5" autocapitalize="characters" autocomplete="off">
     <button class="btn" id="joinBtn">Join the battle</button>
@@ -27,14 +29,27 @@
     <div class="who"><b id="pname"></b><span class="mut ar" id="tname"></span></div>
     <span class="stat" id="shield">🛡️ 3</span>
     <span class="stat" id="combo">🔥 0</span>
-    <span class="stat" id="score" style="color:var(--amber)">0</span>
+    <span class="stat" id="score">0</span>
   </header>
 
   <main>
+    <section class="card rescue-card" id="rescue" aria-labelledby="rescueTitle" hidden>
+      <div class="row">
+        <h2 id="rescueTitle">Team rescue vote</h2>
+        <span class="pill rescue-clock" id="rescueClock" hidden></span>
+      </div>
+      <p class="mut" id="rescueStatus" role="status"></p>
+      <div class="rescue-choices" id="rescueChoices" hidden>
+        <button class="opt" type="button" dir="auto"><span class="choice-name"></span><span class="vote-stamp" aria-hidden="true">✓</span></button>
+        <button class="opt" type="button" dir="auto"><span class="choice-name"></span><span class="vote-stamp" aria-hidden="true">✓</span></button>
+      </div>
+      <p class="err" id="rescueError" role="status" hidden></p>
+    </section>
+
     <section id="lobby" class="card result">
       <div style="font-size:2.4rem">⏳</div>
       <b>Waiting for the next round</b>
-      <span class="mut ar">استنى، الـ AI بيسمع المحاضرة وهيبدأ الجولة.</span>
+      <span class="mut ar" dir="rtl">استنى، الـ AI بيسمع المحاضرة وهيبدأ الجولة.</span>
     </section>
 
     <section id="round" hidden>
@@ -55,22 +70,38 @@
     </section>
 
     <section id="result" class="card result" hidden>
+      <div class="result-crest" id="resultCrest" aria-hidden="true" hidden></div>
       <div class="verdict" id="verdict"></div>
-      <div class="pts" id="pts"></div>
+      <div class="pts" id="pts">+<span id="ptsN">0</span></div>
       <div id="comboNote" class="pill"></div>
       <p id="correctText" dir="auto" class="mut"></p>
       <p id="explain" dir="auto"></p>
       <div class="bubble" id="bot" dir="auto" hidden></div>
+      <div class="bossmini" id="bossmini" hidden>
+        <div id="bossLine" dir="auto"></div>
+        <div class="hp"><i id="bossHp" style="width:100%"></i></div>
+      </div>
+    </section>
+
+    <section id="final" class="card final" hidden>
+      <div style="font-size:2.6rem">🏁</div>
+      <b style="font-size:1.4rem">Lecture finished / خلصت المحاضرة</b>
+      <div class="rankbig" id="fRank">#1</div>
+      <span class="mut" id="fOf"></span>
+      <div class="pill" id="fTeam"></div>
+      <div id="fStats" class="mut"></div>
+      <div id="fBoss" hidden style="color:var(--amber);font-weight:700">🏆 Your class broke the Golem!</div>
     </section>
   </main>
 
   <div class="foot">
     <div id="teams"></div>
-    <button class="lostbtn" id="lost">🙋 I'm lost / أنا تايه (anonymous)</button>
+    <div class="footrow"><button class="lostbtn" id="lost">🙋 I'm lost / أنا تايه (anonymous)</button><button class="mute" id="mute" title="Sound">🔊</button></div>
   </div>
 </div>
 
 <script src="/socket.io/socket.io.js"></script>
+<script src="/fx.js"></script>
 <script>
 const $ = (s) => document.querySelector(s);
 const socket = io();
@@ -81,17 +112,19 @@ $('#name').value = localStorage.cq_name || '';
 
 let me = null, cur = null, tick = null, teams = [], joined = false;
 const TYPES = { quiz: 'Quiz', predict: 'Predict the outcome', spot: 'Spot the mistake', teach: 'Teach the bot' };
-const show = (id) => ['lobby', 'round', 'result'].forEach((k) => ($('#' + k).hidden = k !== id));
+const show = (id) => ['lobby', 'round', 'result', 'final'].forEach((k) => ($('#' + k).hidden = k !== id));
+const retrigger = (el, cls) => { el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); };
 
 function join() {
   const name = $('#name').value.trim(), code = $('#code').value.trim().toUpperCase();
   if (!name || !code) { $('#err').textContent = 'Enter your name and the code.'; return; }
-  localStorage.cq_name = name; localStorage.cq_code = code;
+  localStorage.cq_name = name; localStorage.cq_code = code; SFX.unlock();
   socket.emit('join', { pid, name, code }, (res) => {
     if (res.error) { $('#err').textContent = res.error; return; }
     joined = true; me = res.player;
     $('#join').classList.add('hidden'); $('#game').classList.remove('hidden');
     hud();
+    renderRescue(res.rescue, res.rescueChoice);
     if (res.round) startRound(res.round);
   });
 }
@@ -106,24 +139,93 @@ function hud() {
   $('#score').textContent = me.score;
   $('#shield').textContent = '🛡️ ' + me.shields;
   $('#combo').textContent = '🔥 ' + me.combo;
-  if (t) { $('#ticon').textContent = t.icon; $('#tname').textContent = t.ar + ' · ' + t.en; }
+  if (t) {
+    $('#game').style.setProperty('--team-accent', t.color);
+    if ($('#ticon').dataset.team !== t.id) {
+      $('#ticon').dataset.team = t.id;
+      $('#ticon').innerHTML = teamIcon(t, 48);
+    }
+    $('#tname').textContent = t.ar + ' · ' + t.en;
+  }
 }
 socket.on('me', (p) => { me = p; hud(); });
 
 socket.on('state', (s) => {
   teams = s.teams; hud();
+  renderRescue(s.rescue);
   const max = Math.max(1, ...teams.map((t) => t.score));
   $('#teams').innerHTML = [...teams].sort((a, b) => b.score - a.score).map((t) =>
-    `<div class="tbar ${me && t.id === me.team ? 'me' : ''}"><span>${t.icon}</span><span class="ar" style="width:4rem">${t.ar}</span>` +
+    `<div class="tbar ${me && t.id === me.team ? 'me' : ''}"><span>${teamIcon(t, 22)}</span><span class="ar" style="width:4rem">${t.ar}</span>` +
     `<div class="bar"><i style="width:${(100 * t.score) / max}%;background:${t.color}"></i></div><span>${t.score}</span></div>`).join('');
 });
 
+// ----- TEAM RESCUE VOTE -----
+const rescueButtons = [...document.querySelectorAll('#rescueChoices button')];
+let rescue = null, rescueChoice = null, rescueTimer, rescueSending = false;
+function renderRescue(vote, savedChoice) {
+  const updated = rescue !== vote;
+  if (rescue?.id !== vote?.id) {
+    rescueChoice = null;
+    rescueSending = false;
+    $('#rescueError').hidden = true;
+  }
+  rescue = vote;
+  if (savedChoice !== undefined) rescueChoice = savedChoice;
+  const open = vote?.phase === 'open';
+  $('#rescue').hidden = !joined || !vote;
+  $('#rescueChoices').hidden = !open;
+  $('#rescueClock').hidden = !open;
+  if (updated) clearInterval(rescueTimer);
+  if (!vote) return;
+
+  let status;
+  if (open) {
+    if (updated) rescueTimer = rescueCountdown($('#rescueClock'), vote.remainingMs);
+    status = rescueChoice === null ? 'Which concept should the class revisit?' : 'Vote recorded.';
+    rescueButtons.forEach((button, index) => {
+      const selected = rescueChoice === index;
+      button.querySelector('.choice-name').textContent = vote.options[index].name;
+      button.classList.toggle('picked', selected);
+      button.setAttribute('aria-pressed', selected);
+      button.disabled = rescueSending || rescueChoice !== null || !socket.connected;
+    });
+  } else if (vote.phase === 'empty') {
+    status = 'No votes were cast.';
+  } else {
+    const name = vote.options[vote.winner].name;
+    status = vote.phase === 'launching' ? `Preparing the ${name} rematch…` : `${name} won. Waiting for the lecturer to launch the rematch.`;
+  }
+  if ($('#rescueStatus').textContent !== status) $('#rescueStatus').textContent = status;
+}
+
+rescueButtons.forEach((button, choice) => {
+  button.onclick = () => {
+    if (rescue?.phase !== 'open' || rescueChoice !== null || rescueSending || !socket.connected) return;
+    const { id } = rescue;
+    rescueSending = true;
+    $('#rescueError').hidden = true;
+    renderRescue(rescue);
+    socket.timeout(3000).emit('rescue:vote', { id, choice }, (error, result) => {
+      if (rescue?.id !== id) return;
+      rescueSending = false;
+      if (error || result.error) {
+        $('#rescueError').textContent = result?.error || 'Could not confirm your vote. Try again if voting is still open.';
+        $('#rescueError').hidden = false;
+      } else rescueChoice = result.choice;
+      renderRescue(rescue);
+    });
+  };
+});
+socket.on('disconnect', () => { rescueButtons.forEach((button) => { button.disabled = true; }); });
+
 function startTimer(left, total) {
   clearInterval(tick);
-  const end = Date.now() + left * 1000;
+  const end = Date.now() + left * 1000; let lastTick = -1;
+  $('.ring').classList.remove('urgent');
   const f = () => {
-    const rem = Math.max(0, (end - Date.now()) / 1000);
-    $('#tnum').textContent = Math.ceil(rem);
+    const rem = Math.max(0, (end - Date.now()) / 1000), sec = Math.ceil(rem);
+    $('#tnum').textContent = sec;
+    if (sec <= 5 && rem > 0) { $('.ring').classList.add('urgent'); if (sec !== lastTick && $('#locked').hidden) { lastTick = sec; SFX.play('tick'); } }
     $('#ring').style.strokeDashoffset = 163.4 * (1 - rem / total);
     if (rem <= 0) clearInterval(tick);
   };
@@ -131,7 +233,7 @@ function startTimer(left, total) {
 }
 
 function startRound(r) {
-  cur = r; show('round');
+  cur = r; show('round'); SFX.play('start'); retrigger($('#round'), 'pop');
   $('#concept').textContent = r.concept;
   $('#rtype').textContent = 'Round ' + r.id + ' · ' + (TYPES[r.type] || '');
   $('#q').textContent = r.q;
@@ -163,21 +265,53 @@ socket.on('round:start', startRound);
 
 socket.on('round:result', (r) => {
   clearInterval(tick); show('result');
+  const team = teamOf(me?.team);
+  const crest = $('#resultCrest');
+  const streak = r.ok && r.combo >= 3;
+  crest.hidden = !team;
+  crest.innerHTML = teamIcon(team, 64);
+  crest.classList.remove('streak');
+  if (streak) retrigger(crest, 'streak');
   const v = $('#verdict');
   if (!r.answered) { v.textContent = "Time's up"; v.className = 'verdict bad'; }
   else if (r.ok) { v.textContent = 'Correct!'; v.className = 'verdict ok'; }
   else { v.textContent = 'Not quite'; v.className = 'verdict bad'; }
-  $('#pts').textContent = r.pts ? '+' + r.pts : '+0';
-  $('#comboNote').textContent = r.ok
-    ? (r.combo >= 3 ? `Combo x${r.combo} · 1.5x points` : `Combo x${r.combo}`)
+  retrigger(v, 'pop');
+  $('#ptsN').dataset.v = 0; countTo($('#ptsN'), r.pts || 0, 900); retrigger($('#pts'), 'pts-pop');
+  $('#comboNote').innerHTML = r.ok
+    ? (r.combo >= 3 ? `<span class="flame">🔥</span> Combo x${r.combo} · 1.5x points` : `Combo x${r.combo}`)
     : (r.answered ? 'Combo broken, shield lost' : 'Combo broken');
   $('#correctText').textContent = r.correctText && !r.ok ? 'Correct answer: ' + r.correctText : '';
   $('#explain').textContent = r.fb || r.explain || '';
   const bot = $('#bot');
   bot.hidden = !r.botReply; bot.textContent = r.botReply ? '🤖 ' + r.botReply : '';
+  // boss: how much this team hurt the Golem
+  const bm = $('#bossmini'); bm.hidden = !r.bossMax;
+  if (r.bossMax) {
+    $('#bossLine').textContent = r.bossDefeated && !r.teamDmg ? '🗿 The Golem is defeated!'
+      : `🗿 Your team hit the Golem for ${r.teamDmg}${r.myDmg ? ` (you: ${r.myDmg})` : ''}`;
+    $('#bossHp').style.width = (100 * r.bossHp) / r.bossMax + '%';
+  }
+  const card = $('#result'); card.classList.remove('shakeit');
+  card.classList.toggle('correct-result', r.ok);
+  if (r.ok) {
+    SFX.play(streak ? 'combo' : 'correct');
+    if (navigator.vibrate) navigator.vibrate(60);
+  } else { SFX.play('wrong'); retrigger(card, 'shakeit'); if (navigator.vibrate) navigator.vibrate([80, 40, 80]); }
   me = { ...me, score: r.score, combo: r.combo, shields: r.shields }; hud();
 });
+
+socket.on('final', (f) => {
+  clearInterval(tick); show('final'); SFX.play(f.rank <= 3 ? 'victory' : 'correct');
+  $('#fRank').textContent = '#' + f.rank; $('#fOf').textContent = `out of ${f.of} players · ${f.score} points`;
+  const t = teamOf(f.team); $('#fTeam').innerHTML = t ? `${teamIcon(t, 22)} ${t.ar} · ${t.en}: team #${f.teamRank}` : '';
+  $('#fStats').textContent = `${f.right}/${f.played} correct · best combo x${f.best}`;
+  $('#fBoss').hidden = !f.bossDefeated;
+  if (f.rank <= 3 || f.bossDefeated) { confetti(200, { power: 12 }); setTimeout(() => confetti(120), 500); }
+});
 socket.on('reset', () => { clearInterval(tick); show('lobby'); });
+const muteBtn = () => ($('#mute').textContent = SFX.muted ? '🔇' : '🔊');
+$('#mute').onclick = () => { SFX.toggle(); muteBtn(); SFX.play('ping'); }; muteBtn();
 
 let lostAt = 0;
 $('#lost').onclick = () => {
