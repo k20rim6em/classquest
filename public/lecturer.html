@@ -28,12 +28,12 @@
       <option value="en-US">English</option>
       <option value="ar-SA">Arabic (Saudi)</option>
     </select>
-    <button class="btn ghost small" id="mic">🎙️ Start mic</button>
-    <button class="btn small" id="sim">▶ Simulate lecture</button>
+    <button class="btn ghost small" id="mic"><span data-i="mic"></span> <span id="micText">Start mic</span></button>
+    <button class="btn small" id="sim">Simulate lecture</button>
     <button class="btn ghost small" id="bots">+ Demo players</button>
-    <button class="btn small" id="endlec" style="background:var(--violet)">📊 End lecture</button>
+    <button class="btn small" id="endlec" style="background:var(--violet)"><span data-i="chart"></span> End lecture</button>
     <button class="btn ghost small" id="reset">Reset</button>
-    <button class="btn ghost small" id="mute" title="Sound on/off">🔊</button>
+    <button class="btn ghost small" id="mute" title="Sound on/off" aria-label="Sound on or off"></button>
   </div>
 </div>
 
@@ -67,12 +67,29 @@
     <div class="card" style="display:grid;gap:.8rem">
       <div class="row"><b>Lecture agent</b><span class="chip" id="agent">Idle</span></div>
       <div class="transcript" id="transcript" dir="auto"></div>
+      <p class="interim mut" id="interim" dir="auto" hidden></p>
+      <div class="row">
+        <select id="nowType" aria-label="Round type">
+          <option value="">Best type (agent picks)</option>
+          <option value="quiz">Quiz</option>
+          <option value="predict">Predict the outcome</option>
+          <option value="spot">Spot the mistake</option>
+          <option value="teach">Teach the bot</option>
+        </select>
+        <button class="btn small" id="now">Start round now</button>
+        <span class="err" id="liveErr" role="status"></span>
+      </div>
 
       <div class="plan" id="plan" hidden>
         <div class="row"><span class="pill" id="pType"></span><span class="pill" id="pConcept"></span><span class="mut" id="pAuto"></span></div>
         <p class="rq" id="pQ" dir="auto" style="font-size:1.15rem"></p>
         <p class="mut" id="pWhy" dir="auto" style="font-size:.9rem"></p>
-        <div class="row">
+        <form id="planForm" hidden>
+          <textarea id="eQ" rows="2" dir="auto" maxlength="300" aria-label="Question"></textarea>
+          <div id="eOpts"></div>
+          <div class="row"><button class="btn small">Save</button><button class="btn ghost small" type="button" id="eCancel">Cancel</button></div>
+        </form>
+        <div class="row" id="planBtns">
           <button class="btn small" id="launch">Launch now</button>
           <button class="btn ghost small" id="edit">Edit</button>
           <button class="btn ghost small" id="skip">Skip</button>
@@ -84,6 +101,7 @@
       <div class="card question-stage" id="roundCard" hidden>
         <div class="round-head">
           <div class="row"><b id="rTitle"></b><span class="pill" id="rConcept"></span><span class="mut" id="rProg"></span></div>
+          <button class="btn ghost small" id="stopRound" hidden>End round</button>
           <div class="projector-clock" id="roundClock"><b id="rTime"></b></div>
         </div>
         <p class="rq" id="rQ" dir="auto"></p>
@@ -150,29 +168,35 @@
     <img class="league-crest" src="/img/league-silver.png" width="180" height="180" alt="">
     <div>
       <div class="row"><h2>Silver League</h2><span class="pill">ends in 2d 14h</span></div>
-      <p class="mut">Today's session points are added live to each team's weekly total</p>
+      <p class="mut">Today's points are added live. Earlier weekly totals and the rival teams are sample data.</p>
     </div>
     <span class="pill league-promotion"><img src="/img/league-gold.png" width="180" height="185" alt="">Top 2 promoted to Gold</span>
   </header>
+  <ol class="tiers" aria-label="League tiers">
+    <li><img src="/img/league-bronze.png" alt="">Bronze</li>
+    <li class="on"><img src="/img/league-silver.png" alt="">Silver</li>
+    <li><img src="/img/league-gold.png" alt="">Gold</li>
+    <li><img src="/img/league-diamond.png" alt="">Diamond</li>
+  </ol>
   <table id="league"></table>
 </section>
 
 <!-- BOSS (class-wide, live) -->
 <section id="t-boss" hidden class="card boss">
-  <header class="boss-heading"><h2 id="bName">The Midterm Golem</h2><p class="mut">Every correct answer is an attack. Wrong rounds cost the class a heart.</p></header>
+  <header class="boss-heading"><h2 id="bName">The Midterm Golem</h2><p class="mut">Every correct answer is an attack. A round that half the class gets wrong costs a heart. At zero hearts the Golem heals 30%.</p></header>
   <div class="golemwrap"><img class="golem" id="golem" src="/img/golem.png" width="320" height="295" alt=""></div>
   <div class="hp"><i id="hp" style="width:100%"></i></div>
   <div class="row"><b id="hpText">HP</b><span class="hearts" id="lives"></span></div>
   <div class="boss-bursts" id="bossBursts" aria-label="Damage this round by team" hidden></div>
   <p class="mut" id="bossWeak"></p>
   <div id="bossTeams" style="display:grid;gap:.5rem"></div>
-  <div class="banner" id="bossBanner" hidden>🏆 Golem Breaker! The class defeated the Midterm Golem</div>
+  <div class="banner" id="bossBanner" hidden><span data-i="trophy"></span> Golem Breaker! The class defeated the Midterm Golem</div>
 </section>
 
 <!-- LECTURE REPORT -->
 <div class="modal" id="report" hidden>
   <div class="sheet">
-    <div class="row"><img class="report-mark" src="/img/mark.png" width="128" height="128" alt="ClassQuest"><b style="font-size:1.5rem">Lecture report</b><span class="aitag" id="aiTag" hidden>✨ written by Claude</span>
+    <div class="row"><img class="report-mark" src="/img/mark.png" width="128" height="128" alt="ClassQuest"><b style="font-size:1.5rem">Lecture report</b><span class="aitag" id="aiTag" hidden>written by AI</span>
       <span style="margin-inline-start:auto" class="row"><button class="btn ghost small" id="rPrint">Print / save PDF</button><button class="btn small" id="rClose">Close</button></span></div>
     <p id="repSummary" dir="auto" style="font-size:1.1rem;line-height:1.6"></p>
     <div class="kpis">
@@ -207,15 +231,16 @@
 <script>
 const $ = (s) => document.querySelector(s);
 const socket = io();
+const store = { get(k) { try { return localStorage[k] || ''; } catch { return ''; } }, set(k, v) { try { localStorage[k] = v; } catch {} } };
 let teams = [], roundTimer = null, micOn = false, rec = null, lastState = null, currentTab = 'live';
 const TYPES = { quiz: 'Quiz', predict: 'Predict the outcome', spot: 'Spot the mistake', teach: 'Teach the bot' };
 const AGENT = {
   idle: 'Idle', listening: 'Listening', waiting: 'Waiting for the idea to finish', thinking: 'Creating a round',
-  planned: 'Round planned', done: 'Lecture finished', error: 'AI error, see terminal',
-  noai: 'No API key. Add ANTHROPIC_API_KEY to .env or use Simulate',
+  planned: 'Round planned', done: 'Lecture finished', error: 'AI did not answer, trying again soon',
+  noai: 'No AI key and no offline question for this topic',
 };
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const tOf = (id) => teams.find((t) => t.id === id) || { icon: '❔', ar: '', en: id };
+const tOf = (id) => teams.find((t) => t.id === id) || { ar: '', en: id };
 document.addEventListener('pointerdown', () => SFX.unlock(), { once: true });
 
 // ----- tabs -----
@@ -238,12 +263,16 @@ const pingTab = (t) => { const b = document.querySelector(`#tabs button[data-t="
 
 // ----- init -----
 socket.on('connect', () => {
-  socket.emit('lecturer:hello', null, (d) => {
+  socket.emit('lecturer:hello', { token: store.get('cq_lecturer') }, (d) => {
+    if (d.error) { $('#liveErr').textContent = d.error; return; }
+    store.set('cq_lecturer', d.token);
+    if (lastState && lastState.code !== d.state.code) return location.reload(); // the server restarted
     $('#qr').src = d.qr; $('#url').textContent = d.url; $('#code').textContent = d.state.code;
-    $('#aiPill').textContent = d.hasAI ? 'AI: live' : 'AI: demo only';
+    $('#aiPill').textContent = d.hasAI ? 'AI: live' : 'AI: offline questions';
     $('#transcript').replaceChildren();
     d.transcript.forEach(addLine); renderState(d.state);
-    if (d.round) renderRound(d.round);
+    renderPlan(d.plan);
+    if (d.round) { renderRound(d.round); showProgress(d.round.progress); }
   });
 });
 
@@ -252,29 +281,53 @@ function addLine(t) {
   const box = $('#transcript'); box.appendChild(p); box.scrollTop = box.scrollHeight;
 }
 socket.on('transcript', addLine);
-socket.on('agent', (a) => { const c = $('#agent'); c.textContent = AGENT[a] || a; c.className = 'chip ' + a; });
+socket.on('agent', (a) => { const c = $('#agent'); c.textContent = AGENT[a] || a; c.className = 'chip ' + a; if (a === 'done') setMic(false); });
 
 // ----- plan -----
-let autoLeft = 0, autoT = null;
-socket.on('plan', (p) => {
+let autoLeft = 0, autoT = null, planned = null;
+socket.on('plan', renderPlan);
+function renderPlan(p) {
   clearInterval(autoT);
+  const fresh = p && !planned, editing = p?.auto === null;
+  planned = p;
+  if (!editing || $('#planForm').hidden) editPlan(editing);
   $('#plan').hidden = !p; if (!p) return;
   if (currentTab === 'world' && (lastState?.rescueRematch?.finished || lastState?.rescue?.phase === 'empty')) openTab('live');
-  SFX.play('ping');
+  if (fresh) SFX.play('ping');
   $('#pType').textContent = 'Next: ' + (TYPES[p.type] || p.type);
   $('#pConcept').textContent = p.concept; $('#pQ').textContent = p.q; $('#pWhy').textContent = 'Agent reasoning: ' + p.why;
+  if (editing) { $('#pAuto').textContent = 'Paused while you edit'; return; }
   autoLeft = p.auto;
   const f = () => { $('#pAuto').textContent = autoLeft > 0 ? `Launching in ${autoLeft}s` : 'Launching…'; autoLeft--; };
   f(); autoT = setInterval(() => { f(); if (autoLeft < -1) clearInterval(autoT); }, 1000);
-});
+}
 $('#launch').onclick = () => socket.emit('plan:launch');
 $('#skip').onclick = () => socket.emit('plan:skip');
-$('#edit').onclick = () => { const q = prompt('Edit the question', $('#pQ').textContent); if (q) socket.emit('plan:edit', q); };
+$('#edit').onclick = () => socket.emit('plan:hold'); // the server pauses the countdown, then the form opens
+function editPlan(on) {
+  $('#planForm').hidden = !on; $('#planBtns').hidden = on; $('#pQ').hidden = on;
+  if (!on) return;
+  $('#eQ').value = planned.q;
+  $('#eOpts').innerHTML = planned.options.map((o, i) =>
+    `<div class="eopt"><label title="Correct answer"><input type="radio" name="correct" value="${i}" ${i === planned.correct ? 'checked' : ''}> ${'ABCD'[i]}</label><input class="etext" dir="auto" maxlength="140" aria-label="Option ${'ABCD'[i]}" value="${esc(o)}"></div>`).join('') +
+    (planned.options.length ? '<p class="mut">The selected letter is the correct answer.</p>' : '');
+}
+$('#planForm').onsubmit = (e) => {
+  e.preventDefault();
+  const picked = document.querySelector('#eOpts input[type=radio]:checked');
+  socket.emit('plan:edit', { q: $('#eQ').value, options: [...document.querySelectorAll('.etext')].map((i) => i.value), correct: picked ? Number(picked.value) : null });
+};
+$('#eCancel').onclick = () => socket.emit('plan:edit', {});
+$('#now').onclick = () => {
+  $('#liveErr').textContent = '';
+  socket.emit('round:now', $('#nowType').value, (r) => { $('#liveErr').textContent = r.error || ''; });
+};
+$('#stopRound').onclick = () => socket.emit('round:stop');
 
 // ----- round -----
 function renderRound(r) {
   SFX.play('start');
-  $('#roundCard').hidden = false;
+  $('#roundCard').hidden = false; $('#stopRound').hidden = false; $('#liveErr').textContent = '';
   $('#rTitle').textContent = 'Round ' + r.id + ' · ' + (TYPES[r.type] || '');
   $('#rConcept').textContent = r.concept; $('#rQ').textContent = r.q;
   $('#rProg').textContent = '0 answered'; $('#rExplain').textContent = '';
@@ -301,9 +354,10 @@ socket.on('round:start', (r) => {
   else if (currentTab === 'world' && (lastState?.rescueRematch || lastState?.rescue)) openTab('live');
   renderRound(r);
 });
-socket.on('round:progress', (p) => ($('#rProg').textContent = `${p.answered}/${p.total} answered`));
+const showProgress = (p) => ($('#rProg').textContent = `${p.answered}/${p.total} answered`);
+socket.on('round:progress', showProgress);
 socket.on('round:end', (s) => {
-  clearInterval(roundTimer); $('#rTime').textContent = 'Done';
+  clearInterval(roundTimer); $('#rTime').textContent = 'Done'; $('#stopRound').hidden = true;
   $('#roundClock').classList.add('done');
   $('#roundClock').classList.remove('urgent');
   SFX.play('reveal');
@@ -350,6 +404,9 @@ function renderState(s) {
   if ((s.rescue && s.rescue.phase !== 'empty' && s.rescue.id !== was?.rescue?.id) ||
       (s.rescueRematch && (s.rescueRematch.roundId !== was?.rescueRematch?.roundId ||
         (s.rescueRematch.finished && !was?.rescueRematch?.finished)))) openTab('world');
+  $('#now').disabled = !s.canStart || s.demo;
+  $('#sim').textContent = s.demo ? 'Stop demo' : 'Simulate lecture';
+  $('#bots').disabled = s.bots >= 24;
   $('#joined').textContent = `${s.players} students joined · ${s.teams.length} teams`;
   renderTeams(s.teams);
   $('#top').innerHTML = s.top.map((p, i) => {
@@ -489,8 +546,8 @@ function renderWorld({ world, rescue, rescueRematch }, previous) {
     if (el.parentElement !== container) container.appendChild(el);
     if (prev && prev !== t.status) {
       el.classList.remove('changed'); void el.offsetWidth; el.classList.add('changed');
-      if (t.status === 'attack') { SFX.play('alarm'); toast(`⚠️ "${t.name}" is under attack (${t.pct}%). Time for a rematch.`, 'bad'); pingTab('world'); }
-      else if (prev === 'attack' && !target) { SFX.play('heal'); toast(`🛡️ "${t.name}" recovered to ${t.pct}%`, 'good'); }
+      if (t.status === 'attack') { SFX.play('alarm'); toast(`"${t.name}" is under attack (${t.pct}%). Time for a rematch.`, 'bad', 'warn'); pingTab('world'); }
+      else if (prev === 'attack' && !target) { SFX.play('heal'); toast(`"${t.name}" recovered to ${t.pct}%`, 'good', 'shield'); }
     }
     if (prev !== t.status) {
       if (prev) el.classList.remove(prev);
@@ -523,10 +580,10 @@ function renderWorld({ world, rescue, rescueRematch }, previous) {
 
 // ----- LEAGUE (your teams live + sample rivals) -----
 const BASE = { falcon: 4820, sphinx: 4610, cedar: 4290, oryx: 4105 };
-const RIVALS = [['🐪', 'Desert Runners', 3880], ['⛵', 'Dhow Sailors', 3540], ['🏺', 'Zellige Crew', 3210]];
+const RIVALS = [['Desert Runners', 3880], ['Dhow Sailors', 3540], ['Zellige Crew', 3210]];
 function renderLeague(list) {
   const rows = list.map((t) => ({ icon: teamIcon(t, 24), name: `${t.ar} · ${t.en}`, pts: (BASE[t.id] || 4000) + t.score, gain: t.score, mine: true }))
-    .concat(RIVALS.map(([i, n, p]) => ({ icon: i, name: n, pts: p, gain: 0, mine: false })))
+    .concat(RIVALS.map(([n, p]) => ({ icon: `<span class="rival">${n[0]}</span>`, name: n, pts: p, gain: 0, mine: false })))
     .sort((a, b) => b.pts - a.pts);
   $('#league').innerHTML = '<tr><th>#</th><th>Team</th><th>Weekly points</th></tr>' + rows.map((r, k) =>
     `<tr class="${k < 2 ? 'up' : k >= rows.length - 2 ? 'down' : ''} ${r.mine ? 'me' : ''}"><td>${k + 1}</td><td>${r.icon} <span class="ar">${r.name}</span></td><td><b>${r.pts}</b>${r.gain ? `<span class="gain">+${r.gain} today</span>` : ''}</td></tr>`).join('');
@@ -538,7 +595,8 @@ function renderBoss(b) {
   $('#bName').textContent = b.name;
   $('#hp').style.width = (100 * b.hp) / Math.max(1, b.max) + '%';
   $('#hpText').textContent = `HP ${b.hp} / ${b.max}`;
-  $('#lives').textContent = '❤️'.repeat(b.lives) + '🤍'.repeat(5 - b.lives);
+  $('#lives').innerHTML = [1, 2, 3, 4, 5].map((i) => `<span class="${i <= b.lives ? 'full' : ''}">${icon('heart')}</span>`).join('');
+  $('#lives').title = `${b.lives} of 5 hearts`;
   $('#bossWeak').textContent = b.weak.length ? 'Aimed at the class weak spots: ' + b.weak.map((w) => `${w.name} ${w.pct}%`).join(' · ') : 'Play a round: weak spots show up here.';
   $('#golem').classList.toggle('defeated', b.defeated); $('#bossBanner').hidden = !b.defeated;
   const mx = Math.max(1, ...Object.values(b.byTeam), 1);
@@ -553,12 +611,13 @@ socket.on('boss:hit', (h) => {
     `<div class="boss-burst" style="--team-accent:${team.color};--burst-delay:${index * 80}ms">
       ${teamIcon(team, 44)} <div><strong>−${h.teamDmg[team.id]} HP</strong><span>${esc(team.en)}</span></div>
     </div>`).join('');
+  if (h.fell) { renderBoss(h.boss); SFX.play('alarm'); toast('The class ran out of hearts. The Golem healed 30% and the fight starts again.', 'bad', 'heart'); pingTab('boss'); }
   if (!h.dmg) return;
   const g = $('#golem'); g.classList.remove('hit'); void g.offsetWidth; g.classList.add('hit');
   const f = document.createElement('div'); f.className = 'dmgfloat'; f.textContent = '-' + h.dmg; $('.golemwrap').appendChild(f); setTimeout(() => f.remove(), 1700);
   SFX.play('hit'); renderBoss(h.boss);
-  toast(`🗡️ The class hit the Golem for ${h.dmg}`, 'gold'); pingTab('boss');
-  if (h.defeated) setTimeout(() => { SFX.play('victory'); confetti(220, { power: 12 }); setTimeout(() => confetti(160, { x: innerWidth * 0.2, y: innerHeight * 0.5 }), 400); setTimeout(() => confetti(160, { x: innerWidth * 0.8, y: innerHeight * 0.5 }), 700); toast('🏆 Golem Breaker! The class defeated the boss', 'good'); }, 700);
+  toast(`The class hit the Golem for ${h.dmg}`, 'gold', 'sword'); pingTab('boss');
+  if (h.defeated) setTimeout(() => { SFX.play('victory'); confetti(220, { power: 12 }); setTimeout(() => confetti(160, { x: innerWidth * 0.2, y: innerHeight * 0.5 }), 400); setTimeout(() => confetti(160, { x: innerWidth * 0.8, y: innerHeight * 0.5 }), 700); toast('Golem Breaker! The class defeated the boss', 'good', 'trophy'); }, 700);
 });
 
 // ----- REPORT -----
@@ -575,9 +634,9 @@ socket.on('report', (r) => {
     const ok = 100 - p.pctWrong;
     return `<div class="concept ${ok < 60 ? 'low' : ''}"><div class="row"><span style="font-size:.9rem" dir="auto">R${p.id} · ${esc(p.concept)} <span class="mut">(${TYPE_SHORT[p.type] || p.type})</span></span><span class="mut" style="margin-inline-start:auto">${ok}%</span></div><div class="bar"><i style="width:${ok}%"></i></div></div>`;
   }).join('');
-  $('#repTeams').innerHTML = r.teams.map((t, i) => `<div><b>${['🥇', '🥈', '🥉', '4'][i] || i + 1}</b>${teamIcon(t, 24)}<span class="ar" style="flex:1">${t.ar} · ${t.en}</span><b>${t.score}</b></div>`).join('');
+  $('#repTeams').innerHTML = r.teams.map((t, i) => `<div><b>${i + 1}</b>${teamIcon(t, 24)}<span class="ar" style="flex:1">${t.ar} · ${t.en}</span><b>${t.score}</b></div>`).join('');
   $('#repTop').innerHTML = r.top.map((p, i) => `<div><b>${i + 1}</b>${teamIcon(tOf(p.team), 22)}<span style="flex:1">${esc(p.name)}</span><b>${p.score}</b></div>`).join('') || '<span class="mut">No players</span>';
-  $('#repBoss').textContent = r.boss.defeated ? `🏆 Defeated. ${r.boss.name} fell with ${r.boss.lives} hearts left.` : `${r.boss.name} survived with ${r.boss.hp}/${r.boss.max} HP.`;
+  $('#repBoss').textContent = r.boss.defeated ? `Defeated. ${r.boss.name} fell with ${r.boss.lives} hearts left.` : `${r.boss.name} survived with ${r.boss.hp}/${r.boss.max} HP.`;
   $('#report').hidden = false; setTimeout(() => confetti(90), 250);
 });
 socket.on('report:summary', (t) => { $('#repSummary').textContent = t; $('#aiTag').hidden = false; });
@@ -586,6 +645,7 @@ $('#rPrint').onclick = () => window.print();
 $('#endlec').onclick = () => socket.emit('lecture:end');
 
 socket.on('reset', () => {
+  $('#liveErr').textContent = '';
   clearInterval(roundTimer);
   $('#transcript').innerHTML = ''; $('#roundCard').hidden = true; $('#plan').hidden = true; $('#report').hidden = true;
   $('#bossBursts').hidden = true; $('#bossBursts').replaceChildren();
@@ -594,20 +654,52 @@ socket.on('reset', () => {
 });
 
 // ----- controls -----
-$('#sim').onclick = () => { SFX.unlock(); socket.emit('demo:start'); };
+$('#sim').onclick = () => {
+  SFX.unlock();
+  if (lastState?.demo) return socket.emit('demo:stop');
+  setMic(false); socket.emit('demo:start');
+};
 $('#bots').onclick = () => socket.emit('bots:add');
 $('#reset').onclick = () => confirm('Reset scores and transcript?') && socket.emit('reset');
-const muteBtn = () => ($('#mute').textContent = SFX.muted ? '🔇' : '🔊');
+const muteBtn = () => ($('#mute').innerHTML = icon(SFX.muted ? 'mute' : 'sound'));
 $('#mute').onclick = () => { SFX.toggle(); muteBtn(); SFX.play('ping'); }; muteBtn();
-$('#mic').onclick = () => {
+// ----- microphone -----
+const MIC_ERR = {
+  'not-allowed': 'The browser blocked the microphone. Allow it from the address bar, then start again.',
+  'audio-capture': 'No microphone was found.',
+  'language-not-supported': 'This browser does not support that speech language.',
+};
+const interim = (t) => { $('#interim').textContent = t; $('#interim').hidden = !t; };
+function setMic(on) {
+  if (on === micOn) return;
+  micOn = on;
+  $('#micText').textContent = on ? 'Stop mic' : 'Start mic'; $('#mic').classList.toggle('live', on);
+  if (!on) { interim(''); rec.stop(); return; }
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-  if (!SR) return alert('Live speech needs Chrome or Edge. Use "Simulate lecture" instead.');
-  micOn = !micOn; $('#mic').textContent = micOn ? '⏹ Stop mic' : '🎙️ Start mic';
-  if (!micOn) { rec && rec.stop(); return; }
-  rec = new SR(); rec.lang = $('#lang').value; rec.continuous = true; rec.interimResults = false;
-  rec.onresult = (e) => { for (let i = e.resultIndex; i < e.results.length; i++) if (e.results[i].isFinal) socket.emit('transcript', e.results[i][0].transcript.trim()); };
-  rec.onend = () => { if (micOn) try { rec.start(); } catch (e) {} };
-  rec.start();
+  const r = (rec = new SR());
+  r.lang = $('#lang').value; r.continuous = true; r.interimResults = true;
+  r.onresult = (e) => {
+    let live = '';
+    for (let i = e.resultIndex; i < e.results.length; i++) {
+      const t = e.results[i][0].transcript.trim();
+      if (e.results[i].isFinal) socket.emit('transcript', t); else live += ' ' + t;
+    }
+    interim(micOn ? live.trim() : '');
+  };
+  r.onerror = (e) => {
+    if (MIC_ERR[e.error]) { $('#liveErr').textContent = MIC_ERR[e.error]; setMic(false); }
+    else if (e.error === 'network') $('#liveErr').textContent = 'Speech recognition needs internet. Retrying…';
+  };
+  // Browsers stop listening after a silence, so start again while the mic is on.
+  r.onend = () => setTimeout(() => { if (micOn && rec === r) try { r.lang = $('#lang').value; r.start(); } catch {} }, 300);
+  r.start();
+  socket.emit('mic:start');
+}
+$('#lang').onchange = () => { if (micOn) rec.stop(); }; // restarts in the new language
+$('#mic').onclick = () => {
+  if (!window.SpeechRecognition && !window.webkitSpeechRecognition) { $('#liveErr').textContent = 'Live speech needs Chrome or Edge. You can use "Simulate lecture" here.'; return; }
+  if (!micOn && lastState?.demo) socket.emit('demo:stop');
+  $('#liveErr').textContent = ''; setMic(!micOn);
 };
 </script>
 </body>

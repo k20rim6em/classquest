@@ -1,14 +1,24 @@
 {
   "name": "classquest",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "ClassQuest: AI turns live lectures into team battles",
   "main": "server.js",
-  "scripts": { "start": "node server.js", "dev": "node --watch server.js" },
-  "engines": { "node": ">=18" },
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "test": "node --test test/ai.test.js test/game.test.js",
+    "test:demo": "node test/demo.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
   "dependencies": {
     "dotenv": "^16.4.5",
     "express": "^4.19.2",
     "qrcode": "^1.5.4",
     "socket.io": "^4.7.5"
+  },
+  "devDependencies": {
+    "socket.io-client": "^4.8.4"
   }
 }

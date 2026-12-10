@@ -105,10 +105,27 @@
     update();
     return timer;
   };
-  // Team badge: uses /img/team-<id>.png when you drop branding in public/img, otherwise the emoji.
+  // Line icons. In HTML write <span data-i="mic"></span>; in JS call icon('mic').
+  const ICONS = {
+    shield: '<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/>',
+    flame: '<path d="M12 3c1 4 6 6 6 11a6 6 0 0 1-12 0c0-2 1-4 2-5 0 2 1 3 2 3 0-4 0-6 2-9z"/>',
+    star: '<path d="M12 3l2.7 5.8 6.3.8-4.6 4.3 1.2 6.2L12 17l-5.6 3.1 1.2-6.2L3 9.6l6.3-.8z"/>',
+    trophy: '<path d="M7 4h10v6a5 5 0 0 1-10 0zM7 6H4c0 3 1 5 3 5M17 6h3c0 3-1 5-3 5M12 15v4M8 20h8"/>',
+    hand: '<path d="M12 21a9 9 0 1 0-9-9c0 1.6.4 3 1.1 4.3L3 21l4.7-1.1A9 9 0 0 0 12 21zM9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.4M12 16.5v.1"/>',
+    mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>',
+    chart: '<path d="M4 20h16M7 16v-5M12 16V6M17 16v-8"/>',
+    sound: '<path d="M4 9v6h4l5 4V5L8 9zM16 9a4 4 0 0 1 0 6M18 6a8 8 0 0 1 0 12"/>',
+    mute: '<path d="M4 9v6h4l5 4V5L8 9zM16 10l5 5M21 10l-5 5"/>',
+    heart: '<path d="M12 20S4 15 4 9a4 4 0 0 1 8-1 4 4 0 0 1 8 1c0 6-8 11-8 11z"/>',
+    warn: '<path d="M12 4l9 16H3zM12 10v4M12 17v.1"/>',
+    sword: '<path d="M20 4l-1 5-9 9-4-4 9-9zM5 13l6 6M8 16l-4 4"/>',
+  };
+  window.icon = (name) => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${ICONS[name] || ''}</svg>`;
+  document.querySelectorAll('[data-i]').forEach((el) => (el.innerHTML = icon(el.dataset.i)));
+  // Team badge from public/img/team-<id>.png
   window.teamIcon = function (t, size) {
     if (t && t.img) return `<img src="${t.img}" alt="" style="width:${size || 28}px;height:${size || 28}px;object-fit:contain;border-radius:8px;vertical-align:middle">`;
-    return t ? t.icon : '';
+    return '';
   };
   // Smoothly count a number up/down inside an element.
   window.countTo = function (el, to, ms = 700) {
@@ -122,10 +139,10 @@
     })(t0);
   };
   // Small toast stack (lecturer screen).
-  window.toast = function (msg, kind) {
+  window.toast = function (msg, kind, ic) {
     let box = document.getElementById('toasts');
     if (!box) { box = document.createElement('div'); box.id = 'toasts'; document.body.appendChild(box); }
-    const d = document.createElement('div'); d.className = 'toast ' + (kind || ''); d.textContent = msg; box.appendChild(d);
+    const d = document.createElement('div'); d.className = 'toast ' + (kind || ''); d.textContent = msg; if (ic) d.insertAdjacentHTML('afterbegin', icon(ic) + ' '); box.appendChild(d);
     setTimeout(() => d.classList.add('out'), 4200); setTimeout(() => d.remove(), 4800);
   };
 })();

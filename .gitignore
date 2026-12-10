@@ -1,2 +1,12 @@
 node_modules
 .env
+.env.*
+!.env.example
+
+# Local team files, not part of the app
+old-nextjs-version/
+Branding/
+CLAUDE.md
+ClassQuest Team Brief.html
+*.mp4
+*.docx

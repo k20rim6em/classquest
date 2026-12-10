@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ClassQuest</title>
+<meta name="description" content="An AI agent listens to the lecture and turns it into a live team game.">
+<meta name="theme-color" content="#0e162c">
+<link rel="icon" href="/img/mark.png" type="image/png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&family=Space+Grotesk:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<main class="home">
+  <img class="logoimg" src="/img/logo.png" width="656" height="200" alt="ClassQuest · كلاس كويست">
+  <h1>Your lecture becomes the game</h1>
+  <p class="mut">An AI agent listens to the lecture and turns it into team challenges, in Arabic and English. The lecturer prepares nothing.</p>
+  <div class="doors">
+    <form class="card" action="/join">
+      <h2>I'm a student / أنا طالب</h2>
+      <input name="code" placeholder="Class code / كود المحاضرة" aria-label="Class code" maxlength="5" autocapitalize="characters" autocomplete="off" required>
+      <button class="btn">Join the class</button>
+    </form>
+    <div class="card">
+      <h2>I'm the lecturer / أنا المحاضر</h2>
+      <p class="mut">Open a class, show the QR code and start talking. Use Chrome or Edge on a laptop.</p>
+      <a class="btn" href="/lecturer">Open a class</a>
+    </div>
+  </div>
+  <div class="crests" aria-hidden="true">
+    <img src="/img/team-sphinx.png" width="56" height="56" alt="">
+    <img src="/img/team-falcon.png" width="56" height="56" alt="">
+    <img src="/img/team-oryx.png" width="56" height="56" alt="">
+    <img src="/img/team-cedar.png" width="56" height="56" alt="">
+  </div>
+</main>
+</body>
+</html>

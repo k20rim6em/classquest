@@ -27,8 +27,8 @@
   <header class="hud">
     <span id="ticon" style="font-size:1.8rem"></span>
     <div class="who"><b id="pname"></b><span class="mut ar" id="tname"></span></div>
-    <span class="stat" id="shield">🛡️ 3</span>
-    <span class="stat" id="combo">🔥 0</span>
+    <span class="stat" id="shield" title="Shields"></span>
+    <span class="stat" id="combo" title="Combo"></span>
     <span class="stat" id="score">0</span>
   </header>
 
@@ -47,9 +47,10 @@
     </section>
 
     <section id="lobby" class="card result">
-      <div style="font-size:2.4rem">⏳</div>
+      <img src="/img/confused-bot.png" width="150" height="150" alt="">
       <b>Waiting for the next round</b>
       <span class="mut ar" dir="rtl">استنى، الـ AI بيسمع المحاضرة وهيبدأ الجولة.</span>
+      <div class="level" id="level"></div>
     </section>
 
     <section id="round" hidden>
@@ -63,6 +64,7 @@
       <p class="q" id="q" dir="auto" style="margin:.9rem 0"></p>
       <div class="opts" id="opts"></div>
       <div id="teach" hidden style="display:grid;gap:.6rem">
+        <img class="teachbot" src="/img/confused-bot.png" width="130" height="130" alt="The Confused Bot">
         <textarea id="ttext" rows="3" dir="auto" placeholder="Fix the robot in one sentence / صحّح للروبوت في جملة"></textarea>
         <button class="btn" id="tsend">Send</button>
       </div>
@@ -72,11 +74,12 @@
     <section id="result" class="card result" hidden>
       <div class="result-crest" id="resultCrest" aria-hidden="true" hidden></div>
       <div class="verdict" id="verdict"></div>
-      <div class="pts" id="pts">+<span id="ptsN">0</span></div>
+      <div class="pts" id="pts"><span id="ptsSign">+</span><span id="ptsN">0</span></div>
       <div id="comboNote" class="pill"></div>
       <p id="correctText" dir="auto" class="mut"></p>
       <p id="explain" dir="auto"></p>
-      <div class="bubble" id="bot" dir="auto" hidden></div>
+      <div class="botsay" id="botsay" hidden><img src="/img/confused-bot.png" width="64" height="64" alt="The Confused Bot"><div class="bubble" id="bot" dir="auto"></div></div>
+      <div class="pill" id="xpNote" hidden></div>
       <div class="bossmini" id="bossmini" hidden>
         <div id="bossLine" dir="auto"></div>
         <div class="hp"><i id="bossHp" style="width:100%"></i></div>
@@ -84,19 +87,20 @@
     </section>
 
     <section id="final" class="card final" hidden>
-      <div style="font-size:2.6rem">🏁</div>
+      <img src="/img/mark.png" width="72" height="72" alt="">
       <b style="font-size:1.4rem">Lecture finished / خلصت المحاضرة</b>
       <div class="rankbig" id="fRank">#1</div>
       <span class="mut" id="fOf"></span>
       <div class="pill" id="fTeam"></div>
       <div id="fStats" class="mut"></div>
-      <div id="fBoss" hidden style="color:var(--amber);font-weight:700">🏆 Your class broke the Golem!</div>
+      <div id="fBoss" hidden style="color:var(--amber);font-weight:700"><span data-i="trophy"></span> Your class broke the Golem!</div>
+      <div class="level" id="fLevel"></div>
     </section>
   </main>
 
   <div class="foot">
     <div id="teams"></div>
-    <div class="footrow"><button class="lostbtn" id="lost">🙋 I'm lost / أنا تايه (anonymous)</button><button class="mute" id="mute" title="Sound">🔊</button></div>
+    <div class="footrow"><button class="lostbtn" id="lost"></button><button class="mute" id="mute" title="Sound" aria-label="Sound on or off"></button></div>
   </div>
 </div>
 
@@ -112,6 +116,26 @@ $('#name').value = localStorage.cq_name || '';
 
 let me = null, cur = null, tick = null, teams = [], joined = false;
 const TYPES = { quiz: 'Quiz', predict: 'Predict the outcome', spot: 'Spot the mistake', teach: 'Teach the bot' };
+// XP and level stay on this phone between lectures.
+const LEVELS = [[0, 'Curious Rookie'], [150, 'Gradient Scout'], [400, 'Loss Hunter'], [800, 'Neural Navigator'], [1400, 'Backprop Knight'], [2200, 'Deep Learning Legend']];
+const getXp = () => Number(localStorage.cq_xp) || 0;
+const levelOf = (xp) => LEVELS.filter(([min]) => xp >= min).length - 1;
+const lectures = () => (localStorage.cq_lectures || '').split(',').filter(Boolean);
+function renderLevel() {
+  const xp = getXp(), i = levelOf(xp), next = LEVELS[i + 1], from = LEVELS[i][0], n = lectures().length;
+  const html = `<div class="row"><b>${icon('star')} Level ${i + 1} · ${LEVELS[i][1]}</b><span class="mut">${xp} XP</span></div>` +
+    `<div class="bar"><i style="width:${next ? (100 * (xp - from)) / (next[0] - from) : 100}%"></i></div>` +
+    `<span class="mut">${next ? `${next[0] - xp} XP to ${next[1]}` : 'Top level reached'} · ${n} ${n === 1 ? 'lecture' : 'lectures'} attended</span>`;
+  $('#level').innerHTML = html; $('#fLevel').innerHTML = html;
+}
+function addXp(n) {
+  const before = levelOf(getXp());
+  localStorage.cq_xp = getXp() + n;
+  const now = levelOf(getXp());
+  $('#xpNote').hidden = !n; $('#xpNote').textContent = now > before ? `Level up! You are now a ${LEVELS[now][1]}` : `+${n} XP`;
+  if (now > before) confetti(120);
+  renderLevel();
+}
 const show = (id) => ['lobby', 'round', 'result', 'final'].forEach((k) => ($('#' + k).hidden = k !== id));
 const retrigger = (el, cls) => { el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); };
 
@@ -120,15 +144,25 @@ function join() {
   if (!name || !code) { $('#err').textContent = 'Enter your name and the code.'; return; }
   localStorage.cq_name = name; localStorage.cq_code = code; SFX.unlock();
   socket.emit('join', { pid, name, code }, (res) => {
-    if (res.error) { $('#err').textContent = res.error; return; }
-    joined = true; me = res.player;
+    if (res.error) { // also covers a class that closed while the phone was asleep
+      joined = false; clearInterval(tick);
+      $('#game').classList.add('hidden'); $('#join').classList.remove('hidden');
+      $('#err').textContent = res.error; return;
+    }
+    const again = joined;
+    joined = true; me = res.player; teams = res.teams; $('#err').textContent = '';
+    const seen = code + new Date().toISOString().slice(0, 10);
+    if (!lectures().includes(seen)) localStorage.cq_lectures = [...lectures(), seen].slice(-200).join(',');
+    renderLevel();
     $('#join').classList.add('hidden'); $('#game').classList.remove('hidden');
     hud();
     renderRescue(res.rescue, res.rescueChoice);
-    if (res.round) startRound(res.round);
+    if (res.round) { if (!again || cur?.id !== res.round.id || $('#round').hidden) startRound(res.round); }
+    else if (!$('#round').hidden) { clearInterval(tick); show('lobby'); } // the round ended while we were offline
   });
 }
 $('#joinBtn').onclick = join;
+$('#name').onkeydown = $('#code').onkeydown = (e) => { if (e.key === 'Enter') join(); };
 socket.on('connect', () => { if (joined) join(); });
 
 function teamOf(id) { return teams.find((t) => t.id === id); }
@@ -137,8 +171,8 @@ function hud() {
   const t = teamOf(me.team);
   $('#pname').textContent = me.name;
   $('#score').textContent = me.score;
-  $('#shield').textContent = '🛡️ ' + me.shields;
-  $('#combo').textContent = '🔥 ' + me.combo;
+  $('#shield').innerHTML = icon('shield') + ' ' + me.shields; $('#shield').classList.toggle('empty', !me.shields);
+  $('#combo').innerHTML = icon('flame') + ' ' + me.combo;
   if (t) {
     $('#game').style.setProperty('--team-accent', t.color);
     if ($('#ticon').dataset.team !== t.id) {
@@ -248,18 +282,22 @@ function startRound(r) {
     b.innerHTML = `<i>${'ABCD'[i]}</i><span></span>`;
     b.lastChild.textContent = o;
     b.onclick = () => {
-      socket.emit('answer', { choice: i });
-      [...$('#opts').children].forEach((x) => (x.disabled = true));
-      b.classList.add('picked'); $('#locked').hidden = false;
+      socket.emit('answer', { id: r.id, choice: i });
+      lock(); b.classList.add('picked');
     };
     $('#opts').appendChild(b);
   });
+  if (r.answered) lock(); // rejoined after answering
   startTimer(r.left, r.total);
+}
+function lock() {
+  [...$('#opts').children].forEach((x) => (x.disabled = true));
+  $('#ttext').disabled = true; $('#tsend').disabled = true; $('#locked').hidden = false;
 }
 $('#tsend').onclick = () => {
   const text = $('#ttext').value.trim(); if (!text) return;
-  socket.emit('answer', { text });
-  $('#ttext').disabled = true; $('#tsend').disabled = true; $('#locked').hidden = false;
+  socket.emit('answer', { id: cur.id, text });
+  lock();
 };
 socket.on('round:start', startRound);
 
@@ -277,19 +315,20 @@ socket.on('round:result', (r) => {
   else if (r.ok) { v.textContent = 'Correct!'; v.className = 'verdict ok'; }
   else { v.textContent = 'Not quite'; v.className = 'verdict bad'; }
   retrigger(v, 'pop');
-  $('#ptsN').dataset.v = 0; countTo($('#ptsN'), r.pts || 0, 900); retrigger($('#pts'), 'pts-pop');
+  $('#ptsSign').textContent = r.pts < 0 ? '−' : '+';
+  $('#ptsN').dataset.v = 0; countTo($('#ptsN'), Math.abs(r.pts || 0), 900); retrigger($('#pts'), 'pts-pop');
   $('#comboNote').innerHTML = r.ok
-    ? (r.combo >= 3 ? `<span class="flame">🔥</span> Combo x${r.combo} · 1.5x points` : `Combo x${r.combo}`)
-    : (r.answered ? 'Combo broken, shield lost' : 'Combo broken');
+    ? (r.combo >= 3 ? `<span class="flame">${icon('flame')}</span> Combo x${r.combo} · 1.5x points` : `Combo x${r.combo}`)
+    : ({ used: `${icon('shield')} Your shield took the hit. ${r.shields} left`, none: r.pts ? 'No shields left, so you lost points' : 'Combo broken, no shields left' }[r.shield] || 'Combo broken');
   $('#correctText').textContent = r.correctText && !r.ok ? 'Correct answer: ' + r.correctText : '';
   $('#explain').textContent = r.fb || r.explain || '';
-  const bot = $('#bot');
-  bot.hidden = !r.botReply; bot.textContent = r.botReply ? '🤖 ' + r.botReply : '';
+  $('#botsay').hidden = !r.botReply; $('#bot').textContent = r.botReply || '';
+  addXp(r.xp || 0);
   // boss: how much this team hurt the Golem
   const bm = $('#bossmini'); bm.hidden = !r.bossMax;
   if (r.bossMax) {
-    $('#bossLine').textContent = r.bossDefeated && !r.teamDmg ? '🗿 The Golem is defeated!'
-      : `🗿 Your team hit the Golem for ${r.teamDmg}${r.myDmg ? ` (you: ${r.myDmg})` : ''}`;
+    $('#bossLine').textContent = r.bossDefeated && !r.teamDmg ? 'The Golem is defeated!'
+      : `Your team hit the Golem for ${r.teamDmg}${r.myDmg ? ` (you: ${r.myDmg})` : ''}`;
     $('#bossHp').style.width = (100 * r.bossHp) / r.bossMax + '%';
   }
   const card = $('#result'); card.classList.remove('shakeit');
@@ -310,13 +349,14 @@ socket.on('final', (f) => {
   if (f.rank <= 3 || f.bossDefeated) { confetti(200, { power: 12 }); setTimeout(() => confetti(120), 500); }
 });
 socket.on('reset', () => { clearInterval(tick); show('lobby'); });
-const muteBtn = () => ($('#mute').textContent = SFX.muted ? '🔇' : '🔊');
+const muteBtn = () => ($('#mute').innerHTML = icon(SFX.muted ? 'mute' : 'sound'));
 $('#mute').onclick = () => { SFX.toggle(); muteBtn(); SFX.play('ping'); }; muteBtn();
 
-let lostAt = 0;
+const lostReady = () => { $('#lost').disabled = false; $('#lost').innerHTML = icon('hand') + " I'm lost / أنا تايه (anonymous)"; };
+lostReady();
 $('#lost').onclick = () => {
-  if (Date.now() - lostAt < 20000) return;
-  lostAt = Date.now(); socket.emit('lost');
+  socket.emit('lost');
+  $('#lost').disabled = true; setTimeout(lostReady, 20500);
   $('#lost').textContent = 'Sent. The lecturer will see it. / اتبعتت للمحاضر';
 };
 </script>

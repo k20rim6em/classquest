@@ -1,45 +1,62 @@
-# ClassQuest (Demo)
+# ClassQuest
 
-AI agent بيسمع المحاضرة (عربي / English / ميكس) ويحوّلها لجولات لعب بين فرق الطلبة على موبايلاتهم.
+AI agent بيسمع المحاضرة (عربي / English / ميكس) ويحوّلها لجولات لعب بين فرق الطلبة على موبايلاتهم. المحاضر مش بيحضّر أي حاجة.
 
-**Stack:** Node.js (JavaScript) + Express + Socket.IO + HTML/CSS/JS. الـ AI عن طريق Claude API (اختياري).
+*An AI agent listens to a live lecture and turns it into team challenges on students' phones, in Arabic and English.*
 
-## التشغيل في VS Code
-1. نزّلي Node.js (النسخة LTS، 18 أو أحدث) من nodejs.org
-2. افتحي الفولدر في VS Code: File > Open Folder
-3. افتحي Terminal (Ctrl + `) واكتبي:
+**Stack:** Node.js + Express + Socket.IO + HTML/CSS/JS. الـ AI: Google Gemini أو Groq (الاتنين ليهم free tier)، و Claude اختياري. مفيش database ولا حسابات.
+
+## التشغيل
+1. نزّلوا Node.js (نسخة LTS) من nodejs.org
+2. افتحوا Terminal جوه الفولدر واكتبوا:
    ```
    npm install
-   copy .env.example .env      (على Mac/Linux: cp .env.example .env)
    npm start
    ```
-4. افتحي http://localhost:3000 على اللابتوب (شاشة المحاضر / الـ projector)
-5. الطلبة يعملوا Scan للـ QR من موبايلاتهم. لازم الموبايل والابتوب على نفس الـ WiFi.
+3. افتحوا http://localhost:3000 على اللابتوب واختاروا **Open a class**. دي شاشة المحاضر / الـ projector.
+4. الطلبة يعملوا Scan للـ QR. لازم الموبايل واللابتوب على نفس الـ WiFi.
 
 ## وضع الفيديو (Demo mode)
-- اضغطي **+ Demo players** علشان 12 لاعب وهمي يلعبوا، وشغلي موبايل أو اتنين حقيقيين.
-- اضغطي **Simulate lecture** والمحاضرة الجاهزة (Deep Learning بالمصري + English) هتشتغل لوحدها.
-  الجولات بتطلع نفسها في كل تسجيل، حتى لو المايك باظ.
-- الجولة الثالثة متظبطة إن أغلب الفريق يغلط، فبيظهر اقتراح الـ AI وزرار **Run rematch round**.
+- **+ Demo players**: بيضيف 12 لاعب وهمي، ومعاهم موبايل أو اتنين حقيقيين.
+- **Simulate lecture**: محاضرة Deep Learning جاهزة بتشتغل لوحدها (حوالي دقيقتين ونص)، من غير مايك ولا AI key.
+- الجولة الثالثة متظبطة إن أغلب الطلبة يغلطوا، فبيظهر اقتراح الـ AI والـ rematch.
+- خطوات التسجيل وتبديل الشعارات في [DEMO_GUIDE.md](DEMO_GUIDE.md).
 
-## وضع الـ AI الحقيقي
-1. هاتي API key من console.anthropic.com وحطيه في `.env` قدّام `ANTHROPIC_API_KEY=`
-2. اضغطي **Start mic** (بيشتغل على Chrome / Edge) واتكلمي. الـ agent بيستنى الفكرة تخلص وبعدين يعمل جولة.
-3. اختاري لغة المايك من القايمة (Arabic Egypt للميكس المصري).
+## الـ AI الحقيقي
+1. هاتوا key مجاني من https://aistudio.google.com/apikey
+2. انسخوا `.env.example` باسم `.env` وحطوا الـ key قدام `GEMINI_API_KEY=` وبعدين شغّلوا `npm start` تاني. لازم تشوفوا **AI: live** فوق.
+3. اختاروا لغة المايك، اضغطوا **Start mic** (Chrome أو Edge) واتكلموا. الـ agent بيستنى الفكرة تخلص وبعدين يعمل جولة.
+4. **Start round now** بيعمل جولة فوراً من آخر 3 دقايق.
+
+من غير key، المايك بيشتغل بأسئلة جاهزة عن الـ learning rate والـ gradient descent والـ loss والـ SGD بس. ملف `.env` ممنوع يترفع على GitHub.
+
+## لينك أونلاين (Render)
+1. ارفعوا الكود على GitHub.
+2. من render.com اختاروا **New > Blueprint** واختاروا الـ repo. ملف `render.yaml` فيه كل الإعدادات.
+3. حطوا `GEMINI_API_KEY` لما يطلبه.
+
+الخطة المجانية بتنام لما محدش يستخدمها، فافتحوا اللينك قبل العرض بدقيقتين. الجلسات في الـ memory، يعني أي restart بيبدأ بكود جديد. Vercel مش مناسب هنا لأن اللعبة محتاجة server شغال طول الوقت.
 
 ## لو الموبايلات مش بتفتح اللينك
-- اتأكدي إن الـ Firewall سامح للـ Node.js على الشبكات الخاصة.
-- بديل: شغلي `ngrok http 3000` (أو cloudflared) وحطي اللينك في `PUBLIC_URL` جوه `.env` وأعيدي التشغيل.
-
-## الشعارات
-شعار ClassQuest وشعارات الفرق ورسومات الخريطة والدوري والـ Golem موجودة في `public/img/`. لتبديل شعار أو صورة فريق، شوفي [دليل الديمو](DEMO_GUIDE.md#classquest-branding).
+- اسمحوا لـ Node.js في الـ Windows Firewall على الشبكة اللي إنتم عليها.
+- WiFi الجامعة ممكن يمنع الأجهزة تشوف بعض. استخدموا hotspot من موبايل أو لينك Render.
+- أو شغّلوا `ngrok http 3000` وحطوا اللينك في `PUBLIC_URL` جوه `.env`.
 
 ## الملفات
-- `server.js` : المحرك (الجلسة، الجولات، النقاط، الـ combo، الـ AI، الـ demo)
-- `public/lecturer.html` : شاشة المحاضر (QR، transcript، الـ agent، dashboard، World map، League، Boss)
-- `public/student.html` : شاشة الطالب على الموبايل
-- `public/style.css` : الستايل
+- `server.js`: الصفحات، أكواد الجلسات، والـ QR
+- `lib/session.js`: محاضرة واحدة (الفرق، الجولات، النقاط، الخريطة، الـ Golem، التقرير)
+- `lib/rounds.js`: توليد الجولات والتصحيح والأسئلة الجاهزة
+- `lib/llm.js`: الملف الوحيد اللي بيكلم الـ AI
+- `lib/demo.js`: المحاضرة الجاهزة
+- `public/`: الشاشات (`index`, `lecturer`, `student`) والستايل والصور
+
+## الاختبارات
+```
+npm test            # قواعد اللعبة، الصلاحيات، وردود الـ AI (حوالي دقيقة)
+npm run test:demo   # الديمو كامل (حوالي 3 دقايق)
+```
 
 ## شغال فعلاً مقابل sample data
-شغال: QR، الـ transcript، توليد الجولات بالعربي والإنجليزي، شاشة الطالب (timer, combo, shields)، الـ scores، الـ dashboard، "I'm lost"، الـ rematch.
-Sample data: الـ World map والـ League والـ Boss (زي ما في البريف).
+- **شغال:** الـ QR، الـ transcript، توليد الجولات، الـ timer والـ combo والـ shields، النقاط، الـ dashboard، "I'm lost"، الـ rematch، الـ World map، الـ Golem، التقرير، والـ XP والـ levels (محفوظين على موبايل الطالب).
+- **Sample data:** نقاط الـ League القديمة والفرق المنافسة.
+- **لسه:** الدفاع اليومي عن الخريطة، وحفظ التقدم على السيرفر بين المحاضرات.
